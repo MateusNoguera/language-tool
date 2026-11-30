@@ -5,6 +5,8 @@
     --text-secondary: #6b7280;
     --border-color: #d1d5db;
     --accent-color: #3b82f6;
+    --header-height: 80px;
+    --sidebar-width: 240px;
 }
 
 [data-theme="dark"] {
@@ -100,7 +102,7 @@ body {
     top: 0;
     left: 0;
     width: 100%;
-    height: 80px;
+    height: var(--header-height);
     background-color: var(--bg-secondary);
     border-bottom: 1px solid var(--border-color);
     z-index: 100;
@@ -113,6 +115,12 @@ body {
     width: 100%;
     height: 100%;
     padding: 0 clamp(16px, 2vw, 48px);
+}
+
+.HeaderBrand {
+    display: flex;
+    align-items: center;
+    gap: 16px;
 }
 
 .HeaderLogo {
@@ -130,8 +138,87 @@ html:not(.i18n-ready) [data-i18n] {
     visibility: hidden;
 }
 
+.AppLayout {
+    display: grid;
+    grid-template-columns: 0px minmax(0, 1fr);
+    min-height: 100vh;
+    padding-top: var(--header-height);
+}
+
+.AppLayout.is-sidebar-open {
+    grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+}
+
 .MainContent {
-    padding: 112px 24px 32px;
+    min-width: 0;
+    padding: 32px 24px;
+}
+
+.Sidebar {
+    position: sticky;
+    top: var(--header-height);
+    width: var(--sidebar-width);
+    height: calc(100dvh - var(--header-height));
+    padding: 16px;
+    background-color: var(--bg-secondary);
+    border-right: 1px solid var(--border-color);
+    overflow-y: auto;
+    visibility: hidden;
+    transform: translateX(-100%);
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.AppLayout.is-sidebar-open .Sidebar {
+    visibility: visible;
+    transform: translateX(0);
+}
+
+.AppLayout.is-sidebar-ready {
+    transition: grid-template-columns 0.25s ease;
+}
+
+.AppLayout.is-sidebar-ready .Sidebar {
+    transition: transform 0.25s ease, visibility 0.25s, background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.SidebarNavigation {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.SidebarModule {
+    width: 100%;
+    min-height: 44px;
+    padding: 12px 16px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background-color: transparent;
+    color: var(--text-primary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.SidebarModule:hover:not(:disabled) {
+    background-color: var(--border-color);
+}
+
+.SidebarModule.is-active {
+    background-color: var(--accent-color);
+    border-color: var(--accent-color);
+    color: #ffffff;
+}
+
+.SidebarModule:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.SidebarModule:focus-visible {
+    outline: 2px solid var(--accent-color);
+    outline-offset: 2px;
 }
 
 .KanjiPractice {
@@ -184,7 +271,8 @@ html:not(.i18n-ready) [data-i18n] {
 }
 
 .SettingsButton,
-.SettingsCloseButton {
+.SettingsCloseButton,
+.SidebarToggle {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -199,23 +287,27 @@ html:not(.i18n-ready) [data-i18n] {
 }
 
 .SettingsButton:hover,
-.SettingsCloseButton:hover {
+.SettingsCloseButton:hover,
+.SidebarToggle:hover {
     background-color: var(--border-color);
 }
 
 .SettingsButton:active,
-.SettingsCloseButton:active {
+.SettingsCloseButton:active,
+.SidebarToggle:active {
     transform: scale(0.96);
 }
 
 .SettingsButton:focus-visible,
-.SettingsCloseButton:focus-visible {
+.SettingsCloseButton:focus-visible,
+.SidebarToggle:focus-visible {
     outline: 2px solid var(--accent-color);
     outline-offset: 2px;
 }
 
 .SettingsButton svg,
-.SettingsCloseButton svg {
+.SettingsCloseButton svg,
+.SidebarToggle svg {
     width: 20px;
     height: 20px;
     stroke: currentColor;
@@ -223,6 +315,12 @@ html:not(.i18n-ready) [data-i18n] {
     stroke-width: 1.8;
     stroke-linecap: round;
     stroke-linejoin: round;
+}
+
+.SidebarToggle[aria-expanded="true"] {
+    background-color: var(--accent-color);
+    border-color: var(--accent-color);
+    color: #ffffff;
 }
 
 .SettingsPanel {
@@ -299,6 +397,8 @@ html:not(.i18n-ready) [data-i18n] {
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .AppLayout.is-sidebar-ready,
+    .AppLayout.is-sidebar-ready .Sidebar,
     .SettingsPanel,
     .SettingsPanel::backdrop {
         transition: none;

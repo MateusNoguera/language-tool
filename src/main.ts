@@ -4,6 +4,7 @@ import { convertKanjiSvgToPoints } from "./kanji/kanjiGeometry.js";
 import { normalizeDrawing } from "./kanji/kanjiNormalization.js";
 import { prepareKanjiForComparison } from "./kanji/kanjiPreparation.js";
 import { calculateShapeDistance } from "./kanji/kanjiComparison.js";
+import { initializeSidebar } from "./layout/sidebar.js";
 
 type Theme = "light" | "dark";
 type GridMode = "none" | "four" | "sixteen" | "diagonal";
@@ -87,6 +88,9 @@ function setLanguage(language: Language): void {
 
     settingsButton?.setAttribute("aria-label", translations[language].openSettings);
     settingsCloseButton?.setAttribute("aria-label", translations[language].closeSettings);
+    
+    document.querySelector("#sidebarToggle")?.setAttribute("aria-label", translations[language].sidebarToggle);
+    document.querySelector(".SidebarNavigation")?.setAttribute("aria-label", translations[language].sidebarNavigation);
 
     updateLanguageButtons(language);
 }
@@ -669,3 +673,4 @@ evaluateKanjiButton?.addEventListener("click", () => {
 setCanvasTool(activeTool);
 
 updateHistoryButtons();
+initializeSidebar();

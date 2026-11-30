@@ -19,7 +19,14 @@ const ptBR = {
     clear: "Limpar",
     drawTool: "Desenhar",
     eraserTool: "Borracha",
-    evaluateKanji: "Avaliar"
+    evaluateKanji: "Avaliar",
+    sidebarToggle: "Menu de módulos",
+    sidebarNavigation: "Módulos de estudo",
+    moduleKanjiWriting: "Escrita de Kanji",
+    moduleFlashcards: "Flashcards",
+    moduleReading: "Leitura",
+    moduleListening: "Escuta",
+    moduleSpeaking: "Fala"
 };
 
 type TranslationKey = keyof typeof ptBR;
@@ -48,7 +55,14 @@ export const translations = {
         clear: "Clear",
         drawTool: "Draw",
         eraserTool: "Eraser",
-        evaluateKanji: "Evaluate"
+        evaluateKanji: "Evaluate",
+        sidebarToggle: "Module menu",
+        sidebarNavigation: "Study modules",
+        moduleKanjiWriting: "Kanji Writing",
+        moduleFlashcards: "Flashcards",
+        moduleReading: "Reading",
+        moduleListening: "Listening",
+        moduleSpeaking: "Speaking"
     }
 } satisfies Record<"pt-BR" | "en", TranslationDictionary>;
 
