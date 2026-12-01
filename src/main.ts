@@ -5,14 +5,18 @@ import { normalizeDrawing } from "./kanji/kanjiNormalization.js";
 import { prepareKanjiForComparison } from "./kanji/kanjiPreparation.js";
 import { calculateShapeDistance } from "./kanji/kanjiComparison.js";
 import { initializeSidebar } from "./layout/sidebar.js";
+import { initializeModules } from "./modules/moduleManager.js";
+import { initializeModuleNavigation } from "./layout/moduleNavigation.js";
+import { initializeKanjiGrid } from "./modules/kanjiWriting/kanjiGrid.js";
+import { segmentDistanceSquared, type Point, type Stroke } from "./modules/kanjiWriting/canvasGeometry.js";
+import { CanvasHistory } from "./modules/kanjiWriting/canvasHistory.js";
+import { CanvasRenderer } from "./modules/kanjiWriting/canvasRenderer.js";
 
 type Theme = "light" | "dark";
-type GridMode = "none" | "four" | "sixteen" | "diagonal";
 type CanvasTool = "draw" | "erase";
 
 const themeButtons = document.querySelectorAll<HTMLButtonElement>(".ThemeOption");
 const languageButtons = document.querySelectorAll<HTMLButtonElement>(".LanguageOption");
-const gridOptions = document.querySelectorAll<HTMLInputElement>('input[name="gridMode"]');
 const canvasContainer = document.querySelector<HTMLElement>(".CanvasContainer");
 
 const settingsButton = document.querySelector<HTMLButtonElement>("#settingsButton");
@@ -27,20 +31,6 @@ const eraserToolButton = document.querySelector<HTMLButtonElement>("#eraserToolB
 const eraserCursor = document.querySelector<HTMLElement>("#eraserCursor");
 
 const evaluateKanjiButton = document.querySelector<HTMLButtonElement>("#evaluateKanjiButton");
-
-function isGridMode(value: string): value is GridMode {
-    return value === "none" || value === "four" || value === "sixteen" || value === "diagonal";
-}
-
-function setGridMode(mode: GridMode): void {
-    localStorage.setItem("preferredGridMode", mode);
-
-    if (canvasContainer) canvasContainer.dataset.gridMode = mode;
-
-    gridOptions.forEach((option) => {
-        option.checked = option.value === mode;
-    });
-}
 
 function updateThemeButtons(theme: Theme): void {
     themeButtons.forEach((button) => {
@@ -101,10 +91,7 @@ const initialLanguage: Language = document.documentElement.lang === "en" ? "en" 
 updateThemeButtons(initialTheme);
 setLanguage(initialLanguage);
 
-const savedGridMode = localStorage.getItem("preferredGridMode");
-const initialGridMode: GridMode = savedGridMode && isGridMode(savedGridMode) ? savedGridMode : "four";
-setGridMode(initialGridMode);
-
+initializeKanjiGrid();
 document.documentElement.classList.add("i18n-ready");
 
 themeButtons.forEach((button) => {
@@ -127,19 +114,6 @@ languageButtons.forEach((button) => {
     });
 });
 
-gridOptions.forEach((option) => {
-    option.addEventListener("change", () => {
-        if (option.checked && isGridMode(option.value)) {
-            setGridMode(option.value);
-        }
-    });
-});
-
-type Point = {
-    x: number;
-    y: number;
-};
-
 type StrokeMetrics = {
     start: Point;
     end: Point;
@@ -149,8 +123,6 @@ type StrokeMetrics = {
     center: Point;
 };
 
-type Stroke = Point[];
-
 const strokes: Stroke[] = [];
 let isDrawing: boolean = false;
 let activeTool: CanvasTool = "draw";
@@ -158,35 +130,36 @@ let activePointerId: number | null = null;
 let isErasing = false;
 let lastEraserPoint: Point | null = null;
 let hasErasedInGesture = false;
-const history: Stroke[][] = [];
-const redoHistory: Stroke[][] = [];
+const canvasHistory = new CanvasHistory();
 let isEvaluating = false;
 
 function saveHistory(): void {
-    const snapshot = strokes.map((stroke) => stroke.map((point) => ({ ...point })));
-    history.push(snapshot);
-    redoHistory.length = 0;
+    canvasHistory.save(strokes);
     updateHistoryButtons();
 }
 
 function undo(): void {
-    if (isDrawing || isErasing || history.length === 0) return;
-    const previousState = history.pop();
+    if (isDrawing || isErasing) return;
+
+    const previousState = canvasHistory.undo(strokes);
     if (!previousState) return;
-    redoHistory.push(strokes.map(stroke => stroke.map(point => ({ ...point }))));
+
     strokes.length = 0;
     strokes.push(...previousState);
+
     drawStrokes();
     updateHistoryButtons();
 }
 
 function redo(): void {
-    if (isDrawing || isErasing || redoHistory.length === 0) return;
-    const nextState = redoHistory.pop();
+    if (isDrawing || isErasing) return;
+
+    const nextState = canvasHistory.redo(strokes);
     if (!nextState) return;
-    history.push(strokes.map(stroke => stroke.map(point => ({ ...point }))));
+
     strokes.length = 0;
     strokes.push(...nextState);
+
     drawStrokes();
     updateHistoryButtons();
 }
@@ -235,8 +208,8 @@ function clearCanvas(): void {
 }
 
 function updateHistoryButtons(): void {
-    if (undoButton) undoButton.disabled = isDrawing || isErasing || history.length === 0;
-    if (redoButton) redoButton.disabled = isDrawing || isErasing || redoHistory.length === 0;
+    if (undoButton) undoButton.disabled = isDrawing || isErasing || !canvasHistory.canUndo;
+    if (redoButton) redoButton.disabled = isDrawing || isErasing || !canvasHistory.canRedo;
     if (clearButton) clearButton.disabled = isDrawing || isErasing || strokes.length === 0;
 
     if (evaluateKanjiButton) {
@@ -352,33 +325,15 @@ function getStrokeMetrics(stroke: Stroke): StrokeMetrics | null {
 }
 
 const canvas = document.querySelector<HTMLCanvasElement>("#kanjiCanvas");
-const ctx = canvas?.getContext("2d");
 
 const CANVAS_SIZE = 400;
 const STROKE_WIDTH = 8;
 const ERASER_RADIUS = 10;
 
+const canvasRenderer = canvas ? new CanvasRenderer(canvas, CANVAS_SIZE, STROKE_WIDTH) : null;
+
 function resizeCanvas(): void {
-    if (!canvas || !ctx) return;
-
-    const rect = canvas.getBoundingClientRect();
-    if (rect.width === 0 || rect.height === 0) return;
-
-    const dpr = window.devicePixelRatio || 1;
-
-    canvas.width = Math.round(rect.width * dpr);
-    canvas.height = Math.round(rect.height * dpr);
-
-    ctx.setTransform(
-        canvas.width / CANVAS_SIZE,
-        0,
-        0,
-        canvas.height / CANVAS_SIZE,
-        0,
-        0
-    );
-
-    drawStrokes();
+    canvasRenderer?.resize(strokes);
 }
 
 function getCanvasPoint(event: PointerEvent): Point | null {
@@ -395,44 +350,6 @@ function getCanvasPoint(event: PointerEvent): Point | null {
         x: Math.max(0, Math.min(CANVAS_SIZE, x)),
         y: Math.max(0, Math.min(CANVAS_SIZE, y))
     };
-}
-
-function pointToSegmentDistanceSquared(point: Point, start: Point, end: Point): number {
-    const dx = end.x - start.x;
-    const dy = end.y - start.y;
-    const lengthSquared = dx * dx + dy * dy;
-    if (lengthSquared === 0) {
-        return (point.x - start.x) ** 2 + (point.y - start.y) ** 2;
-    }
-    const projection = ((point.x - start.x) * dx + (point.y - start.y) * dy) / lengthSquared;
-    const t = Math.max(0, Math.min(1, projection));
-    const closestX = start.x + t * dx;
-    const closestY = start.y + t * dy;
-    return (point.x - closestX) ** 2 + (point.y - closestY) ** 2;
-}
-
-function segmentsIntersect(a: Point, b: Point, c: Point, d: Point): boolean {
-    const rx = b.x - a.x;
-    const ry = b.y - a.y;
-    const sx = d.x - c.x;
-    const sy = d.y - c.y;
-    const denominator = rx * sy - ry * sx;
-    if (Math.abs(denominator) < 1e-10) return false;
-    const qx = c.x - a.x;
-    const qy = c.y - a.y;
-    const t = (qx * sy - qy * sx) / denominator;
-    const u = (qx * ry - qy * rx) / denominator;
-    return t >= 0 && t <= 1 && u >= 0 && u <= 1;
-}
-
-function segmentDistanceSquared(a: Point, b: Point, c: Point, d: Point): number {
-    if (segmentsIntersect(a, b, c, d)) return 0;
-    return Math.min(
-        pointToSegmentDistanceSquared(a, c, d),
-        pointToSegmentDistanceSquared(b, c, d),
-        pointToSegmentDistanceSquared(c, a, b),
-        pointToSegmentDistanceSquared(d, a, b)
-    );
 }
 
 function findTouchedStrokes(start: Point, end: Point): number[] {
@@ -454,41 +371,7 @@ function findTouchedStrokes(start: Point, end: Point): number[] {
 }
 
 function drawStrokes(): void {
-    if (!canvas || !ctx) return;
-
-    ctx.save();
-    ctx.resetTransform();
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.restore();
-
-    const textColor = getComputedStyle(document.documentElement).getPropertyValue("--text-primary").trim();
-
-    ctx.strokeStyle = textColor;
-    ctx.lineWidth = STROKE_WIDTH;
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-
-    strokes.forEach((stroke) => {
-        if (stroke.length === 0) return;
-
-        ctx.beginPath();
-
-        if (stroke.length === 1) {
-            ctx.arc(stroke[0].x, stroke[0].y, ctx.lineWidth / 2, 0, Math.PI * 2);
-            ctx.fillStyle = textColor;
-            ctx.fill();
-            return;
-        }
-
-        ctx.moveTo(stroke[0].x, stroke[0].y);
-
-        for (let i = 1; i < stroke.length; i++) {
-            ctx.lineTo(stroke[i].x, stroke[i].y);
-        }
-
-        ctx.stroke();
-
-    });
+    canvasRenderer?.draw(strokes);
 }
 
 resizeCanvas();
@@ -674,3 +557,5 @@ setCanvasTool(activeTool);
 
 updateHistoryButtons();
 initializeSidebar();
+initializeModules();
+initializeModuleNavigation();

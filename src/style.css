@@ -154,6 +154,10 @@ html:not(.i18n-ready) [data-i18n] {
     padding: 32px 24px;
 }
 
+.MainContent [data-module-content][hidden] {
+    display: none;
+}
+
 .Sidebar {
     position: sticky;
     top: var(--header-height);
