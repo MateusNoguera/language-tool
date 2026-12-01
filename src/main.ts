@@ -8,12 +8,10 @@ import { initializeSidebar } from "./layout/sidebar.js";
 import { initializeModules } from "./modules/moduleManager.js";
 import { initializeModuleNavigation } from "./layout/moduleNavigation.js";
 import { initializeKanjiGrid } from "./modules/kanjiWriting/kanjiGrid.js";
-import { segmentDistanceSquared, type Point, type Stroke } from "./modules/kanjiWriting/canvasGeometry.js";
-import { CanvasHistory } from "./modules/kanjiWriting/canvasHistory.js";
-import { CanvasRenderer } from "./modules/kanjiWriting/canvasRenderer.js";
+import type { Point, Stroke } from "./modules/kanjiWriting/canvasGeometry.js";
+import { CanvasController, type CanvasTool } from "./modules/kanjiWriting/canvasController.js";
 
 type Theme = "light" | "dark";
-type CanvasTool = "draw" | "erase";
 
 const themeButtons = document.querySelectorAll<HTMLButtonElement>(".ThemeOption");
 const languageButtons = document.querySelectorAll<HTMLButtonElement>(".LanguageOption");
@@ -123,56 +121,29 @@ type StrokeMetrics = {
     center: Point;
 };
 
-const strokes: Stroke[] = [];
-let isDrawing: boolean = false;
-let activeTool: CanvasTool = "draw";
-let activePointerId: number | null = null;
-let isErasing = false;
-let lastEraserPoint: Point | null = null;
-let hasErasedInGesture = false;
-const canvasHistory = new CanvasHistory();
 let isEvaluating = false;
 
-function saveHistory(): void {
-    canvasHistory.save(strokes);
-    updateHistoryButtons();
-}
-
 function undo(): void {
-    if (isDrawing || isErasing) return;
+    if (canvasController.isInteracting) return;
 
-    const previousState = canvasHistory.undo(strokes);
-    if (!previousState) return;
-
-    strokes.length = 0;
-    strokes.push(...previousState);
-
-    drawStrokes();
+    canvasController.undo();
     updateHistoryButtons();
 }
 
 function redo(): void {
-    if (isDrawing || isErasing) return;
+    if (canvasController.isInteracting) return;
 
-    const nextState = canvasHistory.redo(strokes);
-    if (!nextState) return;
-
-    strokes.length = 0;
-    strokes.push(...nextState);
-
-    drawStrokes();
+    canvasController.redo();
     updateHistoryButtons();
 }
 
 async function evaluateKanji(): Promise<void> {
-    if (isDrawing || isErasing || isEvaluating || strokes.length === 0) return;
+    if (canvasController.isInteracting || isEvaluating || canvasController.strokeCount === 0) return;
 
     isEvaluating = true;
     updateHistoryButtons();
 
-    const drawingSnapshot = strokes.map(stroke =>
-        stroke.map(point => ({ ...point }))
-    );
+    const drawingSnapshot = canvasController.getStrokesSnapshot();
 
     try {
         const svgData = await loadKanjiSvg("./assets/kanji/065e5.svg");
@@ -198,29 +169,25 @@ async function evaluateKanji(): Promise<void> {
 }
 
 function clearCanvas(): void {
-    if (isDrawing || isErasing || strokes.length === 0) return;
+    if (canvasController.isInteracting || canvasController.strokeCount === 0) return;
 
-    saveHistory();
-    strokes.length = 0;
-
-    drawStrokes();
+    canvasController.clear();
     updateHistoryButtons();
 }
 
 function updateHistoryButtons(): void {
-    if (undoButton) undoButton.disabled = isDrawing || isErasing || !canvasHistory.canUndo;
-    if (redoButton) redoButton.disabled = isDrawing || isErasing || !canvasHistory.canRedo;
-    if (clearButton) clearButton.disabled = isDrawing || isErasing || strokes.length === 0;
+    if (undoButton) undoButton.disabled = canvasController.isInteracting || !canvasController.canUndo;
+    if (redoButton) redoButton.disabled = canvasController.isInteracting || !canvasController.canRedo;
+    if (clearButton) clearButton.disabled = canvasController.isInteracting || canvasController.strokeCount === 0;
 
     if (evaluateKanjiButton) {
-        evaluateKanjiButton.disabled = isDrawing || isErasing || isEvaluating || strokes.length === 0;
+        evaluateKanjiButton.disabled = canvasController.isInteracting || isEvaluating || canvasController.strokeCount === 0;
     }
-
 }
 
 function setCanvasTool(tool: CanvasTool): void {
-    if (isDrawing || isErasing) return;
-    activeTool = tool;
+    if (canvasController.isInteracting) return;
+    canvasController.activeTool = tool;
     if (canvasContainer) canvasContainer.dataset.tool = tool;
     hideEraserCursor();
     drawToolButton?.classList.toggle("is-selected", tool === "draw");
@@ -229,62 +196,12 @@ function setCanvasTool(tool: CanvasTool): void {
     eraserToolButton?.setAttribute("aria-pressed", String(tool === "erase"));
 }
 
-function checkEraserCollision(point: Point): void {
-    const previousPoint = lastEraserPoint ?? point;
-    const touched = findTouchedStrokes(previousPoint, point);
-    if (touched.length > 0) {
-        if (!hasErasedInGesture) {
-            saveHistory();
-            hasErasedInGesture = true;
-        }
-        touched.sort((a, b) => b - a);
-        touched.forEach((index) => strokes.splice(index, 1));
-        drawStrokes();
-        updateHistoryButtons();
-    }
-    lastEraserPoint = point;
-}
-
-function startErasing(event: PointerEvent): void {
-    if (!canvas || event.button !== 0 || activePointerId !== null) return;
-    const point = getCanvasPoint(event);
-    if (!point) return;
-    isErasing = true;
-    activePointerId = event.pointerId;
-    hasErasedInGesture = false;
-    lastEraserPoint = point;
-    canvas.setPointerCapture(event.pointerId);
-    updateHistoryButtons();
-    checkEraserCollision(point);
-}
-
-function continueErasing(event: PointerEvent): void {
-    if (event.pointerId !== activePointerId) return;
-
-    if (!isErasing) return;
-    const point = getCanvasPoint(event);
-    if (!point) return;
-    checkEraserCollision(point);
-}
-
-function stopErasing(): void {
-    isErasing = false;
-    hasErasedInGesture = false;
-    lastEraserPoint = null;
-    updateHistoryButtons();
-}
-
 function updateEraserCursor(event: PointerEvent): void {
-    if (!eraserCursor || activeTool !== "erase") return;
-    const point = getCanvasPoint(event);
-    if (!point) return;
-    eraserCursor.style.left = `${(point.x / CANVAS_SIZE) * 100}%`;
-    eraserCursor.style.top = `${(point.y / CANVAS_SIZE) * 100}%`;
-    eraserCursor.hidden = false;
+    canvasController.updateEraserCursor(event);
 }
 
 function hideEraserCursor(): void {
-    if (eraserCursor) eraserCursor.hidden = true;
+    canvasController.hideEraserCursor();
 }
 
 function getStrokeMetrics(stroke: Stroke): StrokeMetrics | null {
@@ -330,48 +247,14 @@ const CANVAS_SIZE = 400;
 const STROKE_WIDTH = 8;
 const ERASER_RADIUS = 10;
 
-const canvasRenderer = canvas ? new CanvasRenderer(canvas, CANVAS_SIZE, STROKE_WIDTH) : null;
+const canvasController = new CanvasController(canvas, CANVAS_SIZE, STROKE_WIDTH, eraserCursor, ERASER_RADIUS, updateHistoryButtons);
 
 function resizeCanvas(): void {
-    canvasRenderer?.resize(strokes);
-}
-
-function getCanvasPoint(event: PointerEvent): Point | null {
-    if (!canvas) return null;
-
-    const rect = canvas.getBoundingClientRect();
-
-    if (rect.width === 0 || rect.height === 0) return null;
-
-    const x = (event.clientX - rect.left) * (CANVAS_SIZE / rect.width);
-    const y = (event.clientY - rect.top) * (CANVAS_SIZE / rect.height);
-
-    return {
-        x: Math.max(0, Math.min(CANVAS_SIZE, x)),
-        y: Math.max(0, Math.min(CANVAS_SIZE, y))
-    };
-}
-
-function findTouchedStrokes(start: Point, end: Point): number[] {
-    const touched: number[] = [];
-    const collisionRadius = ERASER_RADIUS + STROKE_WIDTH / 2;
-    const collisionDistanceSquared = collisionRadius ** 2;
-    strokes.forEach((stroke, index) => {
-        if (stroke.length === 0) return;
-        for (let i = 0; i < stroke.length; i++) {
-            const a = stroke[i];
-            const b = stroke[i + 1] ?? a;
-            if (segmentDistanceSquared(start, end, a, b) <= collisionDistanceSquared) {
-                touched.push(index);
-                break;
-            }
-        }
-    });
-    return touched;
+    canvasController.resize();
 }
 
 function drawStrokes(): void {
-    canvasRenderer?.draw(strokes);
+    canvasController.draw();
 }
 
 resizeCanvas();
@@ -382,62 +265,6 @@ if (canvas) {
     });
 
     resizeObserver.observe(canvas);
-}
-
-function startDrawing(event: PointerEvent): void {
-    if (activePointerId !== null) return;
-
-    if (activeTool === "erase") {
-        startErasing(event);
-        return;
-    }
-    if (!canvas || event.button !== 0) return;
-
-    const point = getCanvasPoint(event);
-    if (!point) return;
-
-    saveHistory();
-    isDrawing = true;
-    activePointerId = event.pointerId;
-    updateHistoryButtons();
-    strokes.push([point]);
-
-    canvas.setPointerCapture(event.pointerId);
-    drawStrokes();
-}
-
-function continueDrawing(event: PointerEvent): void {
-    if (event.pointerId !== activePointerId) return;
-
-    if (activeTool === "erase") {
-        continueErasing(event);
-        return;
-    }
-
-    if (!isDrawing) return;
-
-    const point = getCanvasPoint(event);
-    if (!point) return;
-
-    const currentStroke = strokes[strokes.length - 1];
-    if (!currentStroke) return;
-
-    currentStroke.push(point);
-    drawStrokes();
-}
-
-function stopDrawing(event: PointerEvent): void {
-    if (event.pointerId !== activePointerId) return;
-    activePointerId = null;
-
-    if (isErasing) {
-        stopErasing();
-        return;
-    }
-
-    if (!isDrawing) return;
-    isDrawing = false;
-    updateHistoryButtons();
 }
 
 function openSettings(): void {
@@ -455,11 +282,11 @@ function closeSettings(): void {
 }
 
 if (canvas) {
-    canvas.addEventListener("pointerdown", startDrawing);
-    canvas.addEventListener("pointermove", continueDrawing);
-    canvas.addEventListener("pointerup", stopDrawing);
-    canvas.addEventListener("pointercancel", stopDrawing);
-    canvas.addEventListener("lostpointercapture", stopDrawing);
+    canvas.addEventListener("pointerdown", event => canvasController.startDrawing(event));
+    canvas.addEventListener("pointermove", event => canvasController.continueDrawing(event));
+    canvas.addEventListener("pointerup", event => canvasController.stopDrawing(event));
+    canvas.addEventListener("pointercancel", event => canvasController.stopDrawing(event));
+    canvas.addEventListener("lostpointercapture", event => canvasController.stopDrawing(event));
     canvas.addEventListener("pointerenter", updateEraserCursor);
     canvas.addEventListener("pointermove", updateEraserCursor);
     canvas.addEventListener("pointerleave", hideEraserCursor);
@@ -532,7 +359,7 @@ document.addEventListener("keydown", (event: KeyboardEvent) => {
         return;
     }
 
-    if (settingsPanel?.open || isDrawing) return;
+    if (settingsPanel?.open || canvasController.isDrawing) return;
 
     event.preventDefault();
 
@@ -553,7 +380,7 @@ evaluateKanjiButton?.addEventListener("click", () => {
     void evaluateKanji();
 });
 
-setCanvasTool(activeTool);
+setCanvasTool(canvasController.activeTool);
 
 updateHistoryButtons();
 initializeSidebar();
