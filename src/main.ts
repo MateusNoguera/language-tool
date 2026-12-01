@@ -1,34 +1,16 @@
 import { translations, type Language, type TranslationKey } from "./translations.js";
-import { loadKanjiSvg } from "./kanji/kanjiSvgLoader.js";
-import { convertKanjiSvgToPoints } from "./kanji/kanjiGeometry.js";
-import { normalizeDrawing } from "./kanji/kanjiNormalization.js";
-import { prepareKanjiForComparison } from "./kanji/kanjiPreparation.js";
-import { calculateShapeDistance } from "./kanji/kanjiComparison.js";
 import { initializeSidebar } from "./layout/sidebar.js";
 import { initializeModules } from "./modules/moduleManager.js";
 import { initializeModuleNavigation } from "./layout/moduleNavigation.js";
-import { initializeKanjiGrid } from "./modules/kanjiWriting/kanjiGrid.js";
-import type { Point, Stroke } from "./modules/kanjiWriting/canvasGeometry.js";
-import { CanvasController, type CanvasTool } from "./modules/kanjiWriting/canvasController.js";
+import { initializeKanjiWriting } from "./modules/kanjiWriting/kanjiWriting.js";
 
 type Theme = "light" | "dark";
 
 const themeButtons = document.querySelectorAll<HTMLButtonElement>(".ThemeOption");
 const languageButtons = document.querySelectorAll<HTMLButtonElement>(".LanguageOption");
-const canvasContainer = document.querySelector<HTMLElement>(".CanvasContainer");
-
 const settingsButton = document.querySelector<HTMLButtonElement>("#settingsButton");
 const settingsCloseButton = document.querySelector<HTMLButtonElement>("#settingsCloseButton");
 const settingsPanel = document.querySelector<HTMLDialogElement>("#settingsPanel");
-
-const undoButton = document.querySelector<HTMLButtonElement>("#undoButton");
-const redoButton = document.querySelector<HTMLButtonElement>("#redoButton");
-const clearButton = document.querySelector<HTMLButtonElement>("#clearButton");
-const drawToolButton = document.querySelector<HTMLButtonElement>("#drawToolButton");
-const eraserToolButton = document.querySelector<HTMLButtonElement>("#eraserToolButton");
-const eraserCursor = document.querySelector<HTMLElement>("#eraserCursor");
-
-const evaluateKanjiButton = document.querySelector<HTMLButtonElement>("#evaluateKanjiButton");
 
 function updateThemeButtons(theme: Theme): void {
     themeButtons.forEach((button) => {
@@ -43,7 +25,7 @@ function setTheme(theme: Theme): void {
     document.documentElement.dataset.theme = theme;
     localStorage.setItem("preferredTheme", theme);
     updateThemeButtons(theme);
-    drawStrokes();
+    document.dispatchEvent(new Event("language-tool:theme-change"));
 }
 
 function updateLanguageButtons(language: Language): void {
@@ -76,7 +58,7 @@ function setLanguage(language: Language): void {
 
     settingsButton?.setAttribute("aria-label", translations[language].openSettings);
     settingsCloseButton?.setAttribute("aria-label", translations[language].closeSettings);
-    
+
     document.querySelector("#sidebarToggle")?.setAttribute("aria-label", translations[language].sidebarToggle);
     document.querySelector(".SidebarNavigation")?.setAttribute("aria-label", translations[language].sidebarNavigation);
 
@@ -89,7 +71,6 @@ const initialLanguage: Language = document.documentElement.lang === "en" ? "en" 
 updateThemeButtons(initialTheme);
 setLanguage(initialLanguage);
 
-initializeKanjiGrid();
 document.documentElement.classList.add("i18n-ready");
 
 themeButtons.forEach((button) => {
@@ -112,161 +93,6 @@ languageButtons.forEach((button) => {
     });
 });
 
-type StrokeMetrics = {
-    start: Point;
-    end: Point;
-    length: number;
-    width: number;
-    height: number;
-    center: Point;
-};
-
-let isEvaluating = false;
-
-function undo(): void {
-    if (canvasController.isInteracting) return;
-
-    canvasController.undo();
-    updateHistoryButtons();
-}
-
-function redo(): void {
-    if (canvasController.isInteracting) return;
-
-    canvasController.redo();
-    updateHistoryButtons();
-}
-
-async function evaluateKanji(): Promise<void> {
-    if (canvasController.isInteracting || isEvaluating || canvasController.strokeCount === 0) return;
-
-    isEvaluating = true;
-    updateHistoryButtons();
-
-    const drawingSnapshot = canvasController.getStrokesSnapshot();
-
-    try {
-        const svgData = await loadKanjiSvg("./assets/kanji/065e5.svg");
-        const referencePoints = convertKanjiSvgToPoints(svgData);
-
-        const normalizedDrawing = normalizeDrawing(drawingSnapshot, CANVAS_SIZE);
-
-        const preparedUser = prepareKanjiForComparison(normalizedDrawing);
-        const preparedReference = prepareKanjiForComparison(referencePoints);
-
-        const distance = calculateShapeDistance(preparedUser, preparedReference);
-
-        console.log("Kanji evaluated: 日");
-        console.log("User strokes:", drawingSnapshot.length);
-        console.log("Reference strokes:", referencePoints.length);
-        console.log("Shape distance:", distance);
-    } catch (error) {
-        console.error("Kanji evaluation failed:", error);
-    } finally {
-        isEvaluating = false;
-        updateHistoryButtons();
-    }
-}
-
-function clearCanvas(): void {
-    if (canvasController.isInteracting || canvasController.strokeCount === 0) return;
-
-    canvasController.clear();
-    updateHistoryButtons();
-}
-
-function updateHistoryButtons(): void {
-    if (undoButton) undoButton.disabled = canvasController.isInteracting || !canvasController.canUndo;
-    if (redoButton) redoButton.disabled = canvasController.isInteracting || !canvasController.canRedo;
-    if (clearButton) clearButton.disabled = canvasController.isInteracting || canvasController.strokeCount === 0;
-
-    if (evaluateKanjiButton) {
-        evaluateKanjiButton.disabled = canvasController.isInteracting || isEvaluating || canvasController.strokeCount === 0;
-    }
-}
-
-function setCanvasTool(tool: CanvasTool): void {
-    if (canvasController.isInteracting) return;
-    canvasController.activeTool = tool;
-    if (canvasContainer) canvasContainer.dataset.tool = tool;
-    hideEraserCursor();
-    drawToolButton?.classList.toggle("is-selected", tool === "draw");
-    eraserToolButton?.classList.toggle("is-selected", tool === "erase");
-    drawToolButton?.setAttribute("aria-pressed", String(tool === "draw"));
-    eraserToolButton?.setAttribute("aria-pressed", String(tool === "erase"));
-}
-
-function updateEraserCursor(event: PointerEvent): void {
-    canvasController.updateEraserCursor(event);
-}
-
-function hideEraserCursor(): void {
-    canvasController.hideEraserCursor();
-}
-
-function getStrokeMetrics(stroke: Stroke): StrokeMetrics | null {
-    if (stroke.length === 0) return null;
-
-    const start = stroke[0];
-    const end = stroke[stroke.length - 1];
-
-    let minX = start.x;
-    let maxX = start.x;
-    let minY = start.y;
-    let maxY = start.y;
-    let length = 0;
-
-    for (let i = 1; i < stroke.length; i++) {
-        const previous = stroke[i - 1];
-        const current = stroke[i];
-
-        minX = Math.min(minX, current.x);
-        maxX = Math.max(maxX, current.x);
-        minY = Math.min(minY, current.y);
-        maxY = Math.max(maxY, current.y);
-
-        length += Math.hypot(current.x - previous.x, current.y - previous.y);
-    }
-
-    return {
-        start: { ...start },
-        end: { ...end },
-        length,
-        width: maxX - minX,
-        height: maxY - minY,
-        center: {
-            x: (minX + maxX) / 2,
-            y: (minY + maxY) / 2
-        }
-    };
-}
-
-const canvas = document.querySelector<HTMLCanvasElement>("#kanjiCanvas");
-
-const CANVAS_SIZE = 400;
-const STROKE_WIDTH = 8;
-const ERASER_RADIUS = 10;
-
-const canvasController = new CanvasController(canvas, CANVAS_SIZE, STROKE_WIDTH, eraserCursor, ERASER_RADIUS, updateHistoryButtons);
-
-function resizeCanvas(): void {
-    canvasController.resize();
-}
-
-function drawStrokes(): void {
-    canvasController.draw();
-}
-
-resizeCanvas();
-
-if (canvas) {
-    const resizeObserver = new ResizeObserver(() => {
-        resizeCanvas();
-    });
-
-    resizeObserver.observe(canvas);
-}
-
 function openSettings(): void {
     if (!settingsPanel || settingsPanel.open) return;
 
@@ -279,17 +105,6 @@ function closeSettings(): void {
     if (!settingsPanel || !settingsPanel.open) return;
 
     settingsPanel.close();
-}
-
-if (canvas) {
-    canvas.addEventListener("pointerdown", event => canvasController.startDrawing(event));
-    canvas.addEventListener("pointermove", event => canvasController.continueDrawing(event));
-    canvas.addEventListener("pointerup", event => canvasController.stopDrawing(event));
-    canvas.addEventListener("pointercancel", event => canvasController.stopDrawing(event));
-    canvas.addEventListener("lostpointercapture", event => canvasController.stopDrawing(event));
-    canvas.addEventListener("pointerenter", updateEraserCursor);
-    canvas.addEventListener("pointermove", updateEraserCursor);
-    canvas.addEventListener("pointerleave", hideEraserCursor);
 }
 
 settingsButton?.addEventListener("click", openSettings);
@@ -342,47 +157,7 @@ settingsPanel?.addEventListener("keydown", (event: KeyboardEvent) => {
     }
 });
 
-document.addEventListener("keydown", (event: KeyboardEvent) => {
-    const modifier = event.ctrlKey || event.metaKey;
-    const key = event.key.toLowerCase();
-    
-    if (event.altKey) return;
-
-    const isUndo = modifier && key === "z" && !event.shiftKey;
-    const isRedo = modifier && ((key === "y" && !event.shiftKey) || (key === "z" && event.shiftKey));
-
-    if (!isUndo && !isRedo) return;
-
-    const target = event.target;
-
-    if (target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA"].includes(target.tagName))) {
-        return;
-    }
-
-    if (settingsPanel?.open || canvasController.isDrawing) return;
-
-    event.preventDefault();
-
-    if (isUndo) {
-        undo();
-    } else {
-        redo();
-    }
-});
-
-undoButton?.addEventListener("click", undo);
-redoButton?.addEventListener("click", redo);
-clearButton?.addEventListener("click", clearCanvas);
-drawToolButton?.addEventListener("click", () => setCanvasTool("draw"));
-eraserToolButton?.addEventListener("click", () => setCanvasTool("erase"));
-
-evaluateKanjiButton?.addEventListener("click", () => {
-    void evaluateKanji();
-});
-
-setCanvasTool(canvasController.activeTool);
-
-updateHistoryButtons();
 initializeSidebar();
 initializeModules();
 initializeModuleNavigation();
+initializeKanjiWriting();

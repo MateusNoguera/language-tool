@@ -8,15 +8,16 @@ export type CanvasTool = "draw" | "erase";
 export class CanvasController {
     private readonly strokes: Stroke[] = [];
 
-    isDrawing = false;
-    isErasing = false;
-    activeTool: CanvasTool = "draw";
+    private isDrawing = false;
+    private isErasing = false;
+    private activeTool: CanvasTool = "draw";
     private activePointerId: number | null = null;
     private lastEraserPoint: Point | null = null;
     private hasErasedInGesture = false;
 
     private readonly history = new CanvasHistory();
     private readonly renderer: CanvasRenderer | null;
+    private resizeObserver: ResizeObserver | null = null;
 
     constructor(
         private readonly canvas: HTMLCanvasElement | null,
@@ -29,12 +30,50 @@ export class CanvasController {
         this.renderer = canvas ? new CanvasRenderer(canvas, canvasSize, strokeWidth) : null;
     }
 
+    initializeEvents(): void {
+        if (!this.canvas) return;
+
+        this.canvas.addEventListener("pointerdown", event => this.startDrawing(event));
+        this.canvas.addEventListener("pointermove", event => this.continueDrawing(event));
+        this.canvas.addEventListener("pointerup", event => this.stopDrawing(event));
+        this.canvas.addEventListener("pointercancel", event => this.stopDrawing(event));
+        this.canvas.addEventListener("lostpointercapture", event => this.stopDrawing(event));
+        this.canvas.addEventListener("pointerenter", event => this.updateEraserCursor(event));
+        this.canvas.addEventListener("pointermove", event => this.updateEraserCursor(event));
+        this.canvas.addEventListener("pointerleave", () => this.hideEraserCursor());
+    }
+
+    initializeResizeObserver(): void {
+        if (!this.canvas || this.resizeObserver) return;
+
+        this.resize();
+
+        this.resizeObserver = new ResizeObserver(() => {
+            this.resize();
+        });
+
+        this.resizeObserver.observe(this.canvas);
+    }
+
     get canUndo(): boolean {
         return this.history.canUndo;
     }
 
     get isInteracting(): boolean {
         return this.isDrawing || this.isErasing;
+    }
+
+    get currentTool(): CanvasTool {
+        return this.activeTool;
+    }
+
+    setTool(tool: CanvasTool): boolean {
+        if (this.isInteracting) return false;
+
+        this.activeTool = tool;
+        this.hideEraserCursor();
+
+        return true;
     }
 
     get canRedo(): boolean {
@@ -93,7 +132,7 @@ export class CanvasController {
         };
     }
 
-    updateEraserCursor(event: PointerEvent): void {
+    private updateEraserCursor(event: PointerEvent): void {
         if (!this.eraserCursor || this.activeTool !== "erase") return;
 
         const point = this.getCanvasPoint(event);
@@ -104,7 +143,7 @@ export class CanvasController {
         this.eraserCursor.hidden = false;
     }
 
-    hideEraserCursor(): void {
+    private hideEraserCursor(): void {
         if (this.eraserCursor) this.eraserCursor.hidden = true;
     }
 
@@ -190,7 +229,7 @@ export class CanvasController {
         this.onStateChange();
     }
 
-    startDrawing(event: PointerEvent): void {
+    private startDrawing(event: PointerEvent): void {
         if (this.activePointerId !== null) return;
 
         if (this.activeTool === "erase") {
@@ -212,7 +251,7 @@ export class CanvasController {
         this.onStateChange();
     }
 
-    continueDrawing(event: PointerEvent): void {
+    private continueDrawing(event: PointerEvent): void {
         if (event.pointerId !== this.activePointerId) return;
 
         if (this.activeTool === "erase") {
@@ -228,7 +267,7 @@ export class CanvasController {
         this.appendPoint(point);
     }
 
-    stopDrawing(event: PointerEvent): void {
+    private stopDrawing(event: PointerEvent): void {
         if (event.pointerId !== this.activePointerId) return;
 
         this.activePointerId = null;
@@ -248,7 +287,7 @@ export class CanvasController {
         this.renderer?.draw(this.strokes);
     }
 
-    resize(): void {
+    private resize(): void {
         this.renderer?.resize(this.strokes);
     }
 }
