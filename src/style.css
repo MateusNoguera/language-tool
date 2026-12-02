@@ -5,6 +5,7 @@
     --text-secondary: #6b7280;
     --border-color: #d1d5db;
     --accent-color: #3b82f6;
+    --accent-text: #ffffff;
     --header-height: 80px;
     --sidebar-width: 240px;
 }
@@ -16,6 +17,7 @@
     --text-secondary: #9ca3af;
     --border-color: #374151;
     --accent-color: #60a5fa;
+    --accent-text: #142536;
 }
 
 * {
@@ -94,7 +96,7 @@ body {
 .LanguageOption.is-active {
     background-color: var(--accent-color);
     border-color: var(--accent-color);
-    color: #ffffff;
+    color: var(--accent-text);
 }
 
 .Header {
@@ -212,7 +214,7 @@ html:not(.i18n-ready) [data-i18n] {
 .SidebarModule.is-active {
     background-color: var(--accent-color);
     border-color: var(--accent-color);
-    color: #ffffff;
+    color: var(--accent-text);
 }
 
 .SidebarModule:disabled {
@@ -324,7 +326,7 @@ html:not(.i18n-ready) [data-i18n] {
 .SidebarToggle[aria-expanded="true"] {
     background-color: var(--accent-color);
     border-color: var(--accent-color);
-    color: #ffffff;
+    color: var(--accent-text);
 }
 
 .SettingsPanel {
@@ -565,7 +567,7 @@ html:not(.i18n-ready) [data-i18n] {
 .CanvasToolButton.is-selected {
     background-color: var(--accent-color);
     border-color: var(--accent-color);
-    color: #ffffff;
+    color: var(--accent-text);
 }
 
 .EraserCursor {
@@ -605,7 +607,7 @@ html:not(.i18n-ready) [data-i18n] {
     min-height: 48px;
     padding: 12px 20px;
     background-color: var(--accent-color);
-    color: #ffffff;
+    color: var(--accent-text);
     border: 1px solid var(--accent-color);
     border-radius: 10px;
     font: inherit;
@@ -649,6 +651,141 @@ html:not(.i18n-ready) [data-i18n] {
 .FlashcardsHeader {
     text-align: center;
     margin-bottom: 32px;
+}
+
+.FlashcardsDeckHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.FlashcardsDeckHeader h2 {
+    margin: 0;
+}
+
+.FlashcardsAddDeckButton {
+    padding: 10px 18px;
+    border: 1px solid var(--accent-color);
+    border-radius: 8px;
+    background-color: var(--accent-color);
+    color: var(--accent-text);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: filter 0.2s ease, transform 0.2s ease;
+}
+
+.FlashcardsAddDeckButton:hover {
+    filter: brightness(1.1);
+}
+
+.FlashcardsAddDeckButton:active {
+    transform: scale(0.97);
+}
+
+.FlashcardsDeckList {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: 16px;
+}
+
+.FlashcardsEmptyState {
+    grid-column: 1 / -1;
+    padding: 48px 24px;
+    border: 1px dashed currentColor;
+    border-radius: 12px;
+    text-align: center;
+}
+
+.FlashcardsEmptyState h3 {
+    margin: 0 0 8px;
+}
+
+.FlashcardsEmptyState p {
+    margin: 0;
+    opacity: 0.7;
+}
+
+.FlashcardsCatalog {
+    position: fixed;
+    width: min(800px, calc(100% - 32px));
+    max-height: 85dvh;
+    margin: auto;
+    padding: 0;
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    overflow: auto;
+}
+
+.FlashcardsCatalog::backdrop {
+    background-color: rgba(0, 0, 0, 0.6);
+}
+
+.FlashcardsCatalogHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.FlashcardsCatalogHeader h2 {
+    margin: 0;
+}
+
+.FlashcardsCatalogClose {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background-color: var(--bg-secondary);
+    color: var(--text-primary);
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.FlashcardsCatalogClose:hover {
+    background-color: var(--border-color);
+}
+
+.FlashcardsCatalogContent {
+    padding: 24px;
+}
+
+.FlashcardsCatalogSearch {
+    width: 100%;
+    padding: 12px 16px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background-color: var(--bg-secondary);
+    color: var(--text-primary);
+    font: inherit;
+}
+
+.FlashcardsCatalogSearch::placeholder {
+    color: var(--text-secondary);
+}
+
+.FlashcardsCatalogList {
+    display: grid;
+    gap: 16px;
+    margin-top: 24px;
+}
+
+.FlashcardsAddDeckButton:focus-visible,
+.FlashcardsCatalogClose:focus-visible,
+.FlashcardsCatalogSearch:focus-visible {
+    outline: 2px solid var(--accent-color);
+    outline-offset: 2px;
 }
 
 /* End Flashcards Module */

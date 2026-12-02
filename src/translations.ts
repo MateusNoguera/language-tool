@@ -28,7 +28,14 @@ const ptBR = {
     moduleListening: "Escuta",
     moduleSpeaking: "Fala",
     flashcardsTitle: "Flashcards",
-    flashcardsDescription: "Estude e amplie seu vocabulário."
+    flashcardsDescription: "Estude e amplie seu vocabulário.",
+    flashcardsMyDecks: "Meus decks",
+    flashcardsAddDecks: "Adicionar decks",
+    flashcardsNoDecks: "Nenhum deck adicionado",
+    flashcardsNoDecksDescription: "Explore o catálogo e adicione decks para começar a estudar.",
+    flashcardsCatalogTitle: "Catálogo de decks",
+    flashcardsCatalogSearch: "Buscar decks...",
+    flashcardsCatalogClose: "Fechar catálogo"
 };
 
 type TranslationKey = keyof typeof ptBR;
@@ -66,7 +73,14 @@ export const translations = {
         moduleListening: "Listening",
         moduleSpeaking: "Speaking",
         flashcardsTitle: "Flashcards",
-        flashcardsDescription: "Study and expand your vocabulary."
+        flashcardsDescription: "Study and expand your vocabulary.",
+        flashcardsMyDecks: "My decks",
+        flashcardsAddDecks: "Add decks",
+        flashcardsNoDecks: "No decks added",
+        flashcardsNoDecksDescription: "Explore the catalog and add decks to start studying.",
+        flashcardsCatalogTitle: "Deck catalog",
+        flashcardsCatalogSearch: "Search decks...",
+        flashcardsCatalogClose: "Close catalog"
     }
 } satisfies Record<"pt-BR" | "en", TranslationDictionary>;
 

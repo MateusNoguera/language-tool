@@ -3,6 +3,7 @@ import { initializeSidebar } from "./layout/sidebar.js";
 import { initializeModules } from "./modules/moduleManager.js";
 import { initializeModuleNavigation } from "./layout/moduleNavigation.js";
 import { initializeKanjiWriting } from "./modules/kanjiWriting/kanjiWriting.js";
+import { initializeFlashcards } from "./modules/flashcards/flashcards.js";
 
 type Theme = "light" | "dark";
 
@@ -61,6 +62,16 @@ function setLanguage(language: Language): void {
 
     document.querySelector("#sidebarToggle")?.setAttribute("aria-label", translations[language].sidebarToggle);
     document.querySelector(".SidebarNavigation")?.setAttribute("aria-label", translations[language].sidebarNavigation);
+
+    document.querySelectorAll<HTMLInputElement>("[data-i18n-placeholder]").forEach((element) => {
+        const key = element.dataset.i18nPlaceholder;
+
+        if (!key || !isTranslationKey(key)) return;
+
+        element.placeholder = translations[language][key];
+    });
+
+    document.querySelector("#flashcardsCatalogClose")?.setAttribute("aria-label", translations[language].flashcardsCatalogClose);
 
     updateLanguageButtons(language);
 }
@@ -160,4 +171,5 @@ settingsPanel?.addEventListener("keydown", (event: KeyboardEvent) => {
 initializeSidebar();
 initializeModules();
 initializeModuleNavigation();
+initializeFlashcards();
 initializeKanjiWriting();
