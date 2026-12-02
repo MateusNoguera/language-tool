@@ -6,7 +6,7 @@ import { calculateShapeDistance } from "../../kanji/kanjiComparison.js";
 import { initializeKanjiGrid } from "./kanjiGrid.js";
 import type { Point, Stroke } from "./canvasGeometry.js";
 import { CanvasController, type CanvasTool } from "./canvasController.js";
-import { getActiveModule } from "../moduleManager.js";
+import { getActiveModule, registerModuleLifecycle } from "../moduleManager.js";
 
 type StrokeMetrics = {
     start: Point;
@@ -197,4 +197,11 @@ export function initializeKanjiWriting(): void {
     setCanvasTool(canvasController.currentTool);
 
     updateHistoryButtons();
+
+    registerModuleLifecycle("kanji-writing", {
+        onActivate: () => {
+            canvasController.draw();
+            updateHistoryButtons();
+        }
+    });
 }
