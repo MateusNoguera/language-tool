@@ -637,3 +637,18 @@ html:not(.i18n-ready) [data-i18n] {
     stroke-linecap: round;
     stroke-linejoin: round;
 }
+
+/* Start Flashcards Module */
+
+.FlashcardsModule {
+    width: 100%;
+    max-width: 1000px;
+    margin: 0 auto;
+}
+
+.FlashcardsHeader {
+    text-align: center;
+    margin-bottom: 32px;
+}
+
+/* End Flashcards Module */

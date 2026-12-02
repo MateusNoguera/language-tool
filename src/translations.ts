@@ -26,7 +26,9 @@ const ptBR = {
     moduleFlashcards: "Flashcards",
     moduleReading: "Leitura",
     moduleListening: "Escuta",
-    moduleSpeaking: "Fala"
+    moduleSpeaking: "Fala",
+    flashcardsTitle: "Flashcards",
+    flashcardsDescription: "Estude e amplie seu vocabulário."
 };
 
 type TranslationKey = keyof typeof ptBR;
@@ -62,7 +64,9 @@ export const translations = {
         moduleFlashcards: "Flashcards",
         moduleReading: "Reading",
         moduleListening: "Listening",
-        moduleSpeaking: "Speaking"
+        moduleSpeaking: "Speaking",
+        flashcardsTitle: "Flashcards",
+        flashcardsDescription: "Study and expand your vocabulary."
     }
 } satisfies Record<"pt-BR" | "en", TranslationDictionary>;
 

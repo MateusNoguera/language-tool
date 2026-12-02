@@ -71,16 +71,24 @@
     <div class="AppLayout">
         <aside class="Sidebar" id="sidebar" inert>
             <nav class="SidebarNavigation" aria-label="Módulos de estudo">
-                <button class="SidebarModule is-active" type="button" data-module="kanji-writing" data-i18n="moduleKanjiWriting" aria-current="true">Escrita de Kanji</button>
                 <button class="SidebarModule" type="button" data-module="flashcards" data-i18n="moduleFlashcards" disabled>Flashcards</button>
                 <button class="SidebarModule" type="button" data-module="reading" data-i18n="moduleReading" disabled>Leitura</button>
                 <button class="SidebarModule" type="button" data-module="listening" data-i18n="moduleListening" disabled>Escuta</button>
                 <button class="SidebarModule" type="button" data-module="speaking" data-i18n="moduleSpeaking" disabled>Fala</button>
+                <button class="SidebarModule" type="button" data-module="kanji-writing" data-i18n="moduleKanjiWriting" disabled>Escrita de Kanji</button>
             </nav>
         </aside>
 
         <main class="MainContent">
-            <section class="KanjiPractice" data-module-content="kanji-writing">
+            <section class="FlashcardsModule" data-module-content="flashcards" hidden>
+                <div class="FlashcardsHeader">
+                    <h1 data-i18n="flashcardsTitle">Flashcards</h1>
+                    <p data-i18n="flashcardsDescription">Study and expand your vocabulary.</p>
+                </div>
+
+            </section>
+
+            <section class="KanjiPractice" data-module-content="kanji-writing" hidden>
                 <h1 data-i18n="kanjiPracticeTitle">Prática de Kanji</h1>
                 <p data-i18n="kanjiPracticeDescription">Desenhe o kanji apresentado abaixo.</p>
 

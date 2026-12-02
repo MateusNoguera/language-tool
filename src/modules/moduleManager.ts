@@ -1,9 +1,22 @@
 import { isModuleId, type ModuleId, type ModuleLifecycle } from "./moduleTypes.js";
 
+const DEFAULT_MODULE: ModuleId = "flashcards";
+const MODULE_STORAGE_KEY = "preferredActiveModule";
+
 const moduleContents = new Map<ModuleId, HTMLElement>();
 const moduleLifecycles = new Map<ModuleId, ModuleLifecycle>();
 
 let activeModule: ModuleId | null = null;
+
+function getPreferredModule(): ModuleId {
+    const savedModule = localStorage.getItem(MODULE_STORAGE_KEY);
+
+    if (savedModule && isModuleId(savedModule) && isModuleAvailable(savedModule)) {
+        return savedModule;
+    }
+
+    return DEFAULT_MODULE;
+}
 
 export function initializeModules(): void {
     moduleContents.clear();
@@ -16,7 +29,7 @@ export function initializeModules(): void {
         moduleContents.set(moduleId, element);
     });
 
-    setActiveModule("kanji-writing");
+    setActiveModule(getPreferredModule());
 }
 
 export function isModuleAvailable(moduleId: ModuleId): boolean {
@@ -44,6 +57,7 @@ export function setActiveModule(moduleId: ModuleId): boolean {
     });
 
     activeModule = moduleId;
+    localStorage.setItem(MODULE_STORAGE_KEY, moduleId);
 
     moduleLifecycles.get(moduleId)?.onActivate?.();
 
