@@ -44,7 +44,8 @@ const ptBR = {
     flashcardsDeckContent: "Conteúdo do deck",
     flashcardsRadical: "Radical",
     flashcardsRadicalName: "Nome",
-    flashcardsMeaning: "Significado"
+    flashcardsMeaning: "Significado",
+    flashcardsDeckAdded: "Adicionado"
 };
 
 type TranslationKey = keyof typeof ptBR;
@@ -98,7 +99,8 @@ export const translations = {
         flashcardsDeckContent: "Deck content",
         flashcardsRadical: "Radical",
         flashcardsRadicalName: "Name",
-        flashcardsMeaning: "Meaning"
+        flashcardsMeaning: "Meaning",
+        flashcardsDeckAdded: "Added"
     }
 } satisfies Record<"pt-BR" | "en", TranslationDictionary>;
 

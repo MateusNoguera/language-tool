@@ -74,6 +74,7 @@ function setLanguage(language: Language): void {
     document.querySelector("#flashcardsCatalogClose")?.setAttribute("aria-label", translations[language].flashcardsCatalogClose);
 
     updateLanguageButtons(language);
+    document.dispatchEvent(new Event("language-tool:language-change"));
 }
 
 const initialTheme: Theme = document.documentElement.dataset.theme === "light" ? "light" : "dark";

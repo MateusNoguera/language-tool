@@ -2,6 +2,7 @@ import { registerModuleLifecycle } from "../moduleManager.js";
 import { deckCatalog, type FlashcardDeck } from "./deckCatalog.js";
 import { radicals } from "../../content/radicals.js";
 import { translations, type Language } from "../../translations.js";
+import { addPersonalDeck, getPersonalDecks, hasPersonalDeck } from "./personalDecks.js";
 
 export function initializeFlashcards(): void {
     const addDeckButton = document.querySelector<HTMLButtonElement>("#flashcardsAddDeckButton");
@@ -13,9 +14,75 @@ export function initializeFlashcards(): void {
     const deckPreview = document.querySelector<HTMLElement>("#flashcardsDeckPreview");
     const deckPreviewContent = document.querySelector<HTMLElement>("#flashcardsDeckPreviewContent");
     const previewBackButton = document.querySelector<HTMLButtonElement>("#flashcardsPreviewBackButton");
+    const personalDeckList = document.querySelector<HTMLElement>("#flashcardsDeckList");
+    const emptyState = document.querySelector<HTMLElement>("#flashcardsEmptyState");
 
     if (!addDeckButton || !catalog || !catalogCloseButton || !catalogSearch || !catalogList ||
-    !catalogContent || !deckPreview || !deckPreviewContent || !previewBackButton) return;
+    !catalogContent || !deckPreview || !deckPreviewContent || !previewBackButton ||
+    !personalDeckList || !emptyState) return;
+
+    function renderPersonalDecks(): void {
+        if (!personalDeckList || !emptyState) return;
+
+        const language: Language = document.documentElement.lang === "en" ? "en" : "pt-BR";
+        const decks = getPersonalDecks();
+
+        personalDeckList.replaceChildren(emptyState);
+        emptyState.hidden = decks.length > 0;
+
+        decks.forEach(deck => {
+            const card = document.createElement("article");
+            card.className = "FlashcardsPersonalDeck";
+            card.dataset.deckId = deck.id;
+
+            const title = document.createElement("h3");
+            title.textContent = deck.name[language];
+
+            const description = document.createElement("p");
+            description.textContent = deck.description[language];
+
+            const count = document.createElement("span");
+            count.className = "FlashcardsCatalogDeckCount";
+            count.textContent = `${deck.contentIds.length} ${translations[language].flashcardsCardCount}`;
+
+            card.append(title, description, count);
+            personalDeckList.append(card);
+        });
+    }
+
+    function createAddDeckButton(deck: FlashcardDeck): HTMLButtonElement {
+        const language: Language = document.documentElement.lang === "en" ? "en" : "pt-BR";
+        const labels = translations[language];
+
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "FlashcardsAddDeckButton";
+
+        function updateButton(): void {
+            const added = hasPersonalDeck(deck.id);
+
+            button.disabled = added;
+            button.textContent = added ? labels.flashcardsDeckAdded : labels.flashcardsAddDeck;
+        }
+
+        button.addEventListener("click", () => {
+            if (!addPersonalDeck(deck.id)) return;
+
+            updateButton();
+            renderPersonalDecks();
+
+            if (deckPreview && !deckPreview.hidden) {
+                renderCatalog();
+                previewBackButton?.focus();
+            } else {
+                catalogSearch?.focus();
+            }
+        });
+
+        updateButton();
+
+        return button;
+    }
 
     function showDeckPreview(deck: FlashcardDeck): void {
         if (!catalogContent || !deckPreview || !deckPreviewContent || !previewBackButton) return;
@@ -70,11 +137,7 @@ export function initializeFlashcards(): void {
             row.insertCell().textContent = radical.meaning[language];
         });
 
-        const addButton = document.createElement("button");
-        addButton.type = "button";
-        addButton.className = "FlashcardsAddDeckButton";
-        addButton.textContent = labels.flashcardsAddDeck;
-        addButton.disabled = true;
+        const addButton = createAddDeckButton(deck);
 
         deckPreviewContent.append(title, description, count, contentTitle, table, addButton);
 
@@ -139,11 +202,7 @@ export function initializeFlashcards(): void {
             previewButton.textContent = translations[language].flashcardsPreviewDeck;
             previewButton.addEventListener("click", () => showDeckPreview(deck));
 
-            const addButton = document.createElement("button");
-            addButton.type = "button";
-            addButton.className = "FlashcardsAddDeckButton";
-            addButton.textContent = translations[language].flashcardsAddDeck;
-            addButton.disabled = true;
+            const addButton = createAddDeckButton(deck);
 
             actions.append(previewButton, addButton);
             card.append(title, description, count, actions);
@@ -222,6 +281,10 @@ export function initializeFlashcards(): void {
     });
 
     registerModuleLifecycle("flashcards", {
+        onActivate: renderPersonalDecks,
         onDeactivate: closeCatalog
     });
+
+    document.addEventListener("language-tool:language-change", renderPersonalDecks);
+    
 }
