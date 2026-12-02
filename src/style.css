@@ -783,9 +783,122 @@ html:not(.i18n-ready) [data-i18n] {
 
 .FlashcardsAddDeckButton:focus-visible,
 .FlashcardsCatalogClose:focus-visible,
-.FlashcardsCatalogSearch:focus-visible {
+.FlashcardsCatalogSearch:focus-visible,
+.FlashcardsCatalogPreviewButton:focus-visible {
     outline: 2px solid var(--accent-color);
     outline-offset: 2px;
+}
+
+.FlashcardsCatalogDeck {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 20px;
+    background-color: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+}
+
+.FlashcardsCatalogDeck h3,
+.FlashcardsCatalogDeck p {
+    margin: 0;
+}
+
+.FlashcardsCatalogDeck p {
+    color: var(--text-secondary);
+    line-height: 1.5;
+}
+
+.FlashcardsCatalogDeckCount {
+    color: var(--text-secondary);
+    font-size: 14px;
+}
+
+.FlashcardsCatalogDeckActions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.FlashcardsCatalogPreviewButton {
+    padding: 10px 18px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background-color: transparent;
+    color: var(--text-primary);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.FlashcardsCatalogPreviewButton:hover:not(:disabled) {
+    border-color: var(--accent-color);
+}
+
+.FlashcardsCatalogPreviewButton:disabled,
+.FlashcardsAddDeckButton:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.FlashcardsCatalogEmpty {
+    margin: 16px 0;
+    color: var(--text-secondary);
+    text-align: center;
+}
+
+.FlashcardsDeckPreview {
+    padding: 24px;
+}
+
+.FlashcardsDeckPreview[hidden],
+.FlashcardsCatalogContent[hidden] {
+    display: none;
+}
+
+.FlashcardsDeckPreviewContent {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-top: 24px;
+}
+
+.FlashcardsDeckPreviewContent h3,
+.FlashcardsDeckPreviewContent h4,
+.FlashcardsDeckPreviewContent p {
+    margin: 0;
+}
+
+.FlashcardsDeckPreviewContent p {
+    line-height: 1.5;
+    color: var(--text-secondary);
+}
+
+.FlashcardsPreviewTable {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.FlashcardsPreviewTable th,
+.FlashcardsPreviewTable td {
+    padding: 12px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.FlashcardsPreviewTable th {
+    background-color: var(--bg-secondary);
+    color: var(--text-secondary);
+    font-weight: 600;
+}
+
+.FlashcardsPreviewCharacter {
+    font-size: 28px;
+}
+
+.FlashcardsPreviewTable tbody tr:hover {
+    background-color: var(--bg-secondary);
 }
 
 /* End Flashcards Module */

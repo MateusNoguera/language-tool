@@ -35,7 +35,16 @@ const ptBR = {
     flashcardsNoDecksDescription: "Explore o catálogo e adicione decks para começar a estudar.",
     flashcardsCatalogTitle: "Catálogo de decks",
     flashcardsCatalogSearch: "Buscar decks...",
-    flashcardsCatalogClose: "Fechar catálogo"
+    flashcardsCatalogClose: "Fechar catálogo",
+    flashcardsCardCount: "cartões",
+    flashcardsPreviewDeck: "Visualizar",
+    flashcardsAddDeck: "Adicionar",
+    flashcardsCatalogNoResults: "Nenhum deck encontrado.",
+    flashcardsBackToCatalog: "Voltar ao catálogo",
+    flashcardsDeckContent: "Conteúdo do deck",
+    flashcardsRadical: "Radical",
+    flashcardsRadicalName: "Nome",
+    flashcardsMeaning: "Significado"
 };
 
 type TranslationKey = keyof typeof ptBR;
@@ -80,7 +89,16 @@ export const translations = {
         flashcardsNoDecksDescription: "Explore the catalog and add decks to start studying.",
         flashcardsCatalogTitle: "Deck catalog",
         flashcardsCatalogSearch: "Search decks...",
-        flashcardsCatalogClose: "Close catalog"
+        flashcardsCatalogClose: "Close catalog",
+        flashcardsCardCount: "cards",
+        flashcardsPreviewDeck: "Preview",
+        flashcardsAddDeck: "Add",
+        flashcardsCatalogNoResults: "No decks found.",
+        flashcardsBackToCatalog: "Back to catalog",
+        flashcardsDeckContent: "Deck content",
+        flashcardsRadical: "Radical",
+        flashcardsRadicalName: "Name",
+        flashcardsMeaning: "Meaning"
     }
 } satisfies Record<"pt-BR" | "en", TranslationDictionary>;
 
