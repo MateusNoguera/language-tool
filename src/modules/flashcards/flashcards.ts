@@ -2,7 +2,7 @@ import { registerModuleLifecycle } from "../moduleManager.js";
 import { deckCatalog, type FlashcardDeck } from "./deckCatalog.js";
 import { radicals } from "../../content/radicals.js";
 import { translations, type Language } from "../../translations.js";
-import { addPersonalDeck, getPersonalDecks, hasPersonalDeck } from "./personalDecks.js";
+import { addPersonalDeck, getPersonalDecks, hasPersonalDeck, removePersonalDeck } from "./personalDecks.js";
 
 export function initializeFlashcards(): void {
     const addDeckButton = document.querySelector<HTMLButtonElement>("#flashcardsAddDeckButton");
@@ -45,7 +45,25 @@ export function initializeFlashcards(): void {
             count.className = "FlashcardsCatalogDeckCount";
             count.textContent = `${deck.contentIds.length} ${translations[language].flashcardsCardCount}`;
 
-            card.append(title, description, count);
+            const actions = document.createElement("div");
+            actions.className = "FlashcardsPersonalDeckActions";
+
+            const removeButton = document.createElement("button");
+            removeButton.type = "button";
+            removeButton.className = "FlashcardsRemoveDeckButton";
+            removeButton.textContent = translations[language].flashcardsRemoveDeck;
+
+            removeButton.addEventListener("click", () => {
+                if (!removePersonalDeck(deck.id)) return;
+
+                renderPersonalDecks();
+                renderCatalog();
+
+                addDeckButton?.focus();
+            });
+
+            actions.append(removeButton);
+            card.append(title, description, count, actions);
             personalDeckList.append(card);
         });
     }

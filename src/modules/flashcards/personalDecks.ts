@@ -15,6 +15,10 @@ export function addPersonalDeck(deckId: string): boolean {
     return true;
 }
 
+export function removePersonalDeck(deckId: string): boolean {
+    return personalDeckIds.delete(deckId);
+}
+
 export function getPersonalDecks(): FlashcardDeck[] {
     return deckCatalog.filter(deck => personalDeckIds.has(deck.id));
 }
