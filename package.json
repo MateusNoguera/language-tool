@@ -4,8 +4,8 @@
   "description": "",
   "main": "index.js",
 "scripts": {
-    "build": "tsc",
-    "dev": "tsc --watch"
+    "build": "tsc -p frontend/tsconfig.json",
+    "dev": "tsc -p frontend/tsconfig.json --watch"
 },
   "keywords": [],
   "author": "",
