@@ -4,10 +4,10 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-      "build:frontend": "tsc -p frontend/tsconfig.json",
-      "dev:frontend": "tsc -p frontend/tsconfig.json --watch",
-      "build:backend": "tsc -p backend/tsconfig.json",
-      "start": "node backend/dist/server.js"
+    "build:frontend": "tsc -p frontend/tsconfig.json",
+    "dev:frontend": "tsc -p frontend/tsconfig.json --watch",
+    "build:backend": "tsc -p backend/tsconfig.json",
+    "start": "node --env-file=.env backend/dist/server.js"
   },
   "keywords": [],
   "author": "",
@@ -16,9 +16,11 @@
   "devDependencies": {
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.11",
+    "@types/pg": "^8.23.1",
     "typescript": "^7.0.2"
   },
   "dependencies": {
-    "express": "^5.3.0"
+    "express": "^5.3.0",
+    "pg": "^8.23.1"
   }
 }

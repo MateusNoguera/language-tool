@@ -1,4 +1,5 @@
 import express from "express";
+import { pool } from "./database/connection.js";
 
 const app = express();
 
@@ -9,6 +10,24 @@ app.get("/api/health", (_req, res) => {
         status: "ok",
         service: "language-tool"
     });
+});
+
+app.get("/api/health/database", async (_req, res) => {
+    try {
+        await pool.query("SELECT 1");
+
+        res.status(200).json({
+            status: "ok",
+            database: "connected"
+        });
+    } catch (error) {
+        console.error("Database health check failed:", error);
+
+        res.status(503).json({
+            status: "error",
+            database: "unavailable"
+        });
+    }
 });
 
 export default app;
