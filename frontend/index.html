@@ -62,6 +62,32 @@
 
                 </button>
 
+                <div class="AccountControl">
+                    <a class="AccountLogin" id="accountLogin" href="./login.html" data-i18n="loginLink">Entrar</a>
+
+                    <button class="AccountButton" id="accountButton" type="button" aria-controls="accountMenu" aria-expanded="false" hidden>
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="12" cy="8" r="4"></circle>
+                            <path d="M4 21V19A8 8 0 0 1 20 19V21"></path>
+                        </svg>
+                        <span id="accountButtonName"></span>
+                    </button>
+
+                    <div class="AccountMenu" id="accountMenu" hidden>
+                        <div class="AccountInfo">
+                            <strong id="accountName"></strong>
+                            <span id="accountEmail"></span>
+                        </div>
+
+                        <button class="AccountLogout" id="accountLogout" type="button">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M10 17L15 12L10 7M15 12H3M15 3H21V21H15"></path>
+                            </svg>
+                            <span data-i18n="accountLogout">Sair da conta</span>
+                        </button>
+                    </div>
+                </div>
+
             </div>
 
         </div>

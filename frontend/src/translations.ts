@@ -60,7 +60,20 @@ const ptBR = {
     authName: "Nome",
     authEmail: "E-mail",
     authPassword: "Senha",
-    authConfirmPassword: "Confirmar senha"
+    authConfirmPassword: "Confirmar senha",
+    authLoggingIn: "Entrando...",
+    authRegistering: "Criando conta...",
+    authPasswordMismatch: "As senhas não coincidem.",
+    authInvalidCredentials: "E-mail ou senha incorretos.",
+    authEmailAlreadyRegistered: "Este e-mail já está cadastrado.",
+    authInvalidEmail: "Endereço de e-mail inválido.",
+    authInvalidName: "O nome deve possuir entre 2 e 100 caracteres.",
+    authInvalidPassword: "A senha deve possuir pelo menos 8 caracteres e no máximo 72 bytes.",
+    authInvalidData: "Verifique os dados informados.",
+    authRequestFailed: "Não foi possível concluir a solicitação.",
+    authConnectionError: "Não foi possível conectar ao servidor.",
+    authRegisterSuccess: "Conta criada com sucesso! Entre para continuar.",
+    accountLogout: "Sair da conta"
 };
 
 type TranslationKey = keyof typeof ptBR;
@@ -130,7 +143,20 @@ export const translations = {
         authName: "Name",
         authEmail: "Email",
         authPassword: "Password",
-        authConfirmPassword: "Confirm password"
+        authConfirmPassword: "Confirm password",
+        authLoggingIn: "Signing in...",
+        authRegistering: "Creating account...",
+        authPasswordMismatch: "Passwords do not match.",
+        authInvalidCredentials: "Incorrect email or password.",
+        authEmailAlreadyRegistered: "This email is already registered.",
+        authInvalidEmail: "Invalid email address.",
+        authInvalidName: "Name must contain between 2 and 100 characters.",
+        authInvalidPassword: "Password must contain at least 8 characters and at most 72 bytes.",
+        authInvalidData: "Please check the information provided.",
+        authRequestFailed: "Unable to complete the request.",
+        authConnectionError: "Unable to connect to the server.",
+        authRegisterSuccess: "Account created successfully! Sign in to continue.",
+        accountLogout: "Sign out"
     }
 } satisfies Record<"pt-BR" | "en", TranslationDictionary>;
 

@@ -4,6 +4,8 @@ import { initializeModules } from "./modules/moduleManager.js";
 import { initializeModuleNavigation } from "./layout/moduleNavigation.js";
 import { initializeKanjiWriting } from "./modules/kanjiWriting/kanjiWriting.js";
 import { initializeFlashcards } from "./modules/flashcards/flashcards.js";
+import { initializeAccount } from "./layout/account.js";
+import { initializeAccountMenu } from "./layout/accountMenu.js";
 
 const settingsButton = document.querySelector<HTMLButtonElement>("#settingsButton");
 const settingsCloseButton = document.querySelector<HTMLButtonElement>("#settingsCloseButton");
@@ -80,3 +82,5 @@ initializeModules();
 initializeModuleNavigation();
 initializeFlashcards();
 initializeKanjiWriting();
+void initializeAccount();
+initializeAccountMenu();

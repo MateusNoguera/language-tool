@@ -38,6 +38,8 @@ body {
 .ThemeSwitcher,
 .LanguageSwitcher {
     display: inline-flex;
+    height: 56px;
+    box-sizing: border-box;
     gap: 8px;
     padding: 6px;
     background-color: var(--bg-secondary);
@@ -284,8 +286,9 @@ html:not(.i18n-ready) [data-i18n] {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 44px;
-    height: 44px;
+    width: 56px;
+    height: 56px;
+    box-sizing: border-box;
     border: 1px solid var(--border-color);
     border-radius: 12px;
     background-color: var(--bg-secondary);
@@ -316,8 +319,8 @@ html:not(.i18n-ready) [data-i18n] {
 .SettingsButton svg,
 .SettingsCloseButton svg,
 .SidebarToggle svg {
-    width: 20px;
-    height: 20px;
+    width: 24px;
+    height: 24px;
     stroke: currentColor;
     fill: none;
     stroke-width: 1.8;
@@ -1069,6 +1072,22 @@ html:not(.i18n-ready) [data-i18n] {
     line-height: 1.5;
 }
 
+.AuthMessage[data-type="error"] {
+    color: #b91c1c;
+}
+
+.AuthMessage[data-type="success"] {
+    color: #15803d;
+}
+
+:root[data-theme="dark"] .AuthMessage[data-type="error"] {
+    color: #f87171;
+}
+
+:root[data-theme="dark"] .AuthMessage[data-type="success"] {
+    color: #4ade80;
+}
+
 .AuthFooter {
     display: flex;
     justify-content: center;
@@ -1090,3 +1109,138 @@ html:not(.i18n-ready) [data-i18n] {
 }
 
 /* End Authentication */
+
+/* Start Account Menu */
+.AccountControl {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.AccountLogin,
+.AccountButton {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 56px;
+    padding: 10px 16px;
+    box-sizing: border-box;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--text-primary);
+    background-color: transparent;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    text-decoration: none;
+    cursor: pointer;
+    transition: color 0.2s, border-color 0.2s;
+}
+
+.AccountLogin:hover,
+.AccountButton:hover,
+.AccountButton[aria-expanded="true"] {
+    color: var(--accent-color);
+    border-color: var(--accent-color);
+}
+
+.AccountButton span {
+    max-width: 140px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.AccountButton svg,
+.AccountLogout svg {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.AccountButton svg {
+    width: 24px;
+    height: 24px;
+}
+
+.AccountMenu {
+    position: absolute;
+    top: calc(100% + 12px);
+    right: 0;
+    z-index: 100;
+    box-sizing: border-box;
+    width: 260px;
+    max-width: calc(100vw - 32px);
+    padding: 12px;
+    background-color: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+}
+
+.AccountInfo {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 8px 16px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.AccountInfo strong {
+    font-size: 15px;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+}
+
+.AccountInfo span {
+    font-size: 13px;
+    color: var(--text-secondary);
+    overflow-wrap: anywhere;
+}
+
+.AccountLogout {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 10px 8px;
+    font: inherit;
+    font-size: 14px;
+    color: #b91c1c;
+    background-color: transparent;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    text-align: left;
+}
+
+:root[data-theme="dark"] .AccountLogout {
+    color: #f87171;
+}
+
+.AccountLogout:hover {
+    background-color: var(--bg-primary);
+}
+
+.AccountControl [hidden] {
+    display: none;
+}
+
+@media (max-width: 768px) {
+    .AccountButton span {
+        display: none;
+    }
+
+    .AccountButton {
+        padding: 10px;
+    }
+}
+
+/* End Account Menu */

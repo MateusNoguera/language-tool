@@ -69,7 +69,7 @@ export async function login(req: Request, res: Response): Promise<void> {
     }
 
     if ([...password].length < 8 || Buffer.byteLength(password, "utf8") > 72 || password.includes("\0")) {
-        res.status(400).json({ message: "Invalid password format." });
+        res.status(401).json({ message: "Invalid email or password." });
         return;
     }
 
