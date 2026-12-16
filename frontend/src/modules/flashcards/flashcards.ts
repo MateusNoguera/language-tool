@@ -1,6 +1,5 @@
 import { registerModuleLifecycle } from "../moduleManager.js";
-import { deckCatalog, type FlashcardDeck } from "./deckCatalog.js";
-import { radicals } from "../../content/radicals.js";
+import { deckCatalog, loadDeckCatalog, type FlashcardDeck } from "./deckCatalog.js";
 import { translations, type Language } from "../../translations.js";
 import { addPersonalDeck, getPersonalDecks, hasPersonalDeck, removePersonalDeck } from "./personalDecks.js";
 
@@ -21,6 +20,9 @@ export function initializeFlashcards(): void {
     !catalogContent || !deckPreview || !deckPreviewContent || !previewBackButton ||
     !personalDeckList || !emptyState) return;
 
+    let isCatalogLoading = false;
+    let catalogLoadFailed = false;
+
     function renderPersonalDecks(): void {
         if (!personalDeckList || !emptyState) return;
 
@@ -33,7 +35,7 @@ export function initializeFlashcards(): void {
         decks.forEach(deck => {
             const card = document.createElement("article");
             card.className = "FlashcardsPersonalDeck";
-            card.dataset.deckId = deck.id;
+            card.dataset.deckId = String(deck.id);
 
             const title = document.createElement("h3");
             title.textContent = deck.name[language];
@@ -43,7 +45,7 @@ export function initializeFlashcards(): void {
 
             const count = document.createElement("span");
             count.className = "FlashcardsCatalogDeckCount";
-            count.textContent = `${deck.contentIds.length} ${translations[language].flashcardsCardCount}`;
+            count.textContent = `${deck.totalContents} ${translations[language].flashcardsCardCount}`;
 
             const actions = document.createElement("div");
             actions.className = "FlashcardsPersonalDeckActions";
@@ -102,69 +104,6 @@ export function initializeFlashcards(): void {
         return button;
     }
 
-    function showDeckPreview(deck: FlashcardDeck): void {
-        if (!catalogContent || !deckPreview || !deckPreviewContent || !previewBackButton) return;
-
-        const language: Language = document.documentElement.lang === "en" ? "en" : "pt-BR";
-        const labels = translations[language];
-
-        deckPreviewContent.replaceChildren();
-
-        const title = document.createElement("h3");
-        title.textContent = deck.name[language];
-
-        const description = document.createElement("p");
-        description.textContent = deck.description[language];
-
-        const count = document.createElement("p");
-        count.className = "FlashcardsCatalogDeckCount";
-        count.textContent = `${deck.contentIds.length} ${labels.flashcardsCardCount}`;
-
-        const contentTitle = document.createElement("h4");
-        contentTitle.textContent = labels.flashcardsDeckContent;
-
-        const table = document.createElement("table");
-        table.className = "FlashcardsPreviewTable";
-
-        const headerRow = table.createTHead().insertRow();
-
-        [labels.flashcardsRadical, labels.flashcardsRadicalName, labels.flashcardsMeaning].forEach(label => {
-            const cell = document.createElement("th");
-            cell.scope = "col";
-            cell.textContent = label;
-            headerRow.append(cell);
-        });
-
-        const tableBody = table.createTBody();
-
-        deck.contentIds.forEach(contentId => {
-            const radical = radicals.find(item => item.id === contentId);
-            if (!radical) return;
-
-            const row = tableBody.insertRow();
-
-            const characterCell = row.insertCell();
-            characterCell.className = "FlashcardsPreviewCharacter";
-            characterCell.lang = "ja";
-            characterCell.textContent = radical.character;
-
-            const nameCell = row.insertCell();
-            nameCell.lang = "ja";
-            nameCell.textContent = radical.name;
-
-            row.insertCell().textContent = radical.meaning[language];
-        });
-
-        const addButton = createAddDeckButton(deck);
-
-        deckPreviewContent.append(title, description, count, contentTitle, table, addButton);
-
-        catalogContent.hidden = true;
-        deckPreview.hidden = false;
-
-        previewBackButton.focus();
-    }
-
     function showCatalogList(): void {
         if (!catalogContent || !deckPreview || !catalogSearch) return;
 
@@ -185,6 +124,19 @@ export function initializeFlashcards(): void {
             deck.description[language].toLowerCase().includes(search)
         );
 
+        if (isCatalogLoading || catalogLoadFailed) {
+            catalogList.replaceChildren();
+
+            const message = document.createElement("p");
+            message.className = "FlashcardsCatalogEmpty";
+            message.textContent = isCatalogLoading
+                ? translations[language].flashcardsCatalogLoading
+                : translations[language].flashcardsCatalogError;
+
+            catalogList.append(message);
+            return;
+        }
+
         catalogList.replaceChildren();
 
         if (filteredDecks.length === 0) {
@@ -199,7 +151,7 @@ export function initializeFlashcards(): void {
         filteredDecks.forEach(deck => {
             const card = document.createElement("article");
             card.className = "FlashcardsCatalogDeck";
-            card.dataset.deckId = deck.id;
+            card.dataset.deckId = String(deck.id);
 
             const title = document.createElement("h3");
             title.textContent = deck.name[language];
@@ -209,7 +161,7 @@ export function initializeFlashcards(): void {
 
             const count = document.createElement("span");
             count.className = "FlashcardsCatalogDeckCount";
-            count.textContent = `${deck.contentIds.length} ${translations[language].flashcardsCardCount}`;
+            count.textContent = `${deck.totalContents} ${translations[language].flashcardsCardCount}`;
 
             const actions = document.createElement("div");
             actions.className = "FlashcardsCatalogDeckActions";
@@ -218,7 +170,7 @@ export function initializeFlashcards(): void {
             previewButton.type = "button";
             previewButton.className = "FlashcardsCatalogPreviewButton";
             previewButton.textContent = translations[language].flashcardsPreviewDeck;
-            previewButton.addEventListener("click", () => showDeckPreview(deck));
+            previewButton.disabled = true;
 
             const addButton = createAddDeckButton(deck);
 
@@ -228,17 +180,39 @@ export function initializeFlashcards(): void {
         });
     }
 
-    function openCatalog(): void {
+    async function openCatalog(): Promise<void> {
         if (!catalog || catalog.open || !catalogSearch || !catalogContent || !deckPreview) return;
 
         catalogSearch.value = "";
         deckPreview.hidden = true;
         catalogContent.hidden = false;
 
-        renderCatalog();
-
         catalog.showModal();
         catalogSearch.focus();
+
+        if (isCatalogLoading) {
+            renderCatalog();
+            return;
+        }
+
+        isCatalogLoading = true;
+        catalogLoadFailed = false;
+
+        renderCatalog();
+
+        try {
+            await loadDeckCatalog();
+            renderPersonalDecks();
+        } catch (error) {
+            catalogLoadFailed = true;
+            console.error("Failed to load deck catalog:", error);
+        } finally {
+            isCatalogLoading = false;
+
+            if (catalog.open) {
+                renderCatalog();
+            }
+        }
     }
 
     function closeCatalog(): void {
@@ -303,6 +277,12 @@ export function initializeFlashcards(): void {
         onDeactivate: closeCatalog
     });
 
-    document.addEventListener("language-tool:language-change", renderPersonalDecks);
+    document.addEventListener("language-tool:language-change", () => {
+        renderPersonalDecks();
+
+        if (catalog.open) {
+            renderCatalog();
+        }
+    });
     
 }

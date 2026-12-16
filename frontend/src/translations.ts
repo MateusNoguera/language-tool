@@ -73,7 +73,9 @@ const ptBR = {
     authRequestFailed: "Não foi possível concluir a solicitação.",
     authConnectionError: "Não foi possível conectar ao servidor.",
     authRegisterSuccess: "Conta criada com sucesso! Entre para continuar.",
-    accountLogout: "Sair da conta"
+    accountLogout: "Sair da conta",
+    flashcardsCatalogLoading: "Carregando decks...",
+    flashcardsCatalogError: "Não foi possível carregar o catálogo."
 };
 
 type TranslationKey = keyof typeof ptBR;
@@ -156,7 +158,9 @@ export const translations = {
         authRequestFailed: "Unable to complete the request.",
         authConnectionError: "Unable to connect to the server.",
         authRegisterSuccess: "Account created successfully! Sign in to continue.",
-        accountLogout: "Sign out"
+        accountLogout: "Sign out",
+        flashcardsCatalogLoading: "Loading decks...",
+        flashcardsCatalogError: "Unable to load the deck catalog."
     }
 } satisfies Record<"pt-BR" | "en", TranslationDictionary>;
 

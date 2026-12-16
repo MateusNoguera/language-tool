@@ -1,7 +1,16 @@
-import { radicals } from "../../content/radicals.js";
+import { apiRequest } from "../../services/api.js";
+
+interface ApiDeck {
+    id: number;
+    name: string;
+    description: string | null;
+    language_id: number;
+    language_code: string;
+    total_contents: number;
+}
 
 export type FlashcardDeck = {
-    id: string;
+    id: number;
     language: string;
     name: {
         "pt-BR": string;
@@ -11,21 +20,25 @@ export type FlashcardDeck = {
         "pt-BR": string;
         en: string;
     };
-    contentIds: readonly string[];
+    totalContents: number;
 };
 
-export const deckCatalog: readonly FlashcardDeck[] = [
-    {
-        id: "radicals-basic",
-        language: "ja",
+export let deckCatalog: readonly FlashcardDeck[] = [];
+
+export async function loadDeckCatalog(): Promise<void> {
+    const decks = await apiRequest<ApiDeck[]>("/decks");
+
+    deckCatalog = decks.map(deck => ({
+        id: deck.id,
+        language: deck.language_code,
         name: {
-            "pt-BR": "Radicais básicos",
-            en: "Basic radicals"
+            "pt-BR": deck.name,
+            en: deck.name === "Radicais" ? "Radicals" : deck.name
         },
         description: {
-            "pt-BR": "Aprenda os componentes fundamentais dos kanjis.",
-            en: "Learn the fundamental components of kanji."
+            "pt-BR": deck.description ?? "",
+            en: deck.description ?? ""
         },
-        contentIds: radicals.map(radical => radical.id)
-    }
-];
+        totalContents: deck.total_contents
+    }));
+}

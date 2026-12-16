@@ -1,12 +1,12 @@
 import { deckCatalog, type FlashcardDeck } from "./deckCatalog.js";
 
-const personalDeckIds = new Set<string>();
+const personalDeckIds = new Set<number>();
 
-export function hasPersonalDeck(deckId: string): boolean {
+export function hasPersonalDeck(deckId: number): boolean {
     return personalDeckIds.has(deckId);
 }
 
-export function addPersonalDeck(deckId: string): boolean {
+export function addPersonalDeck(deckId: number): boolean {
     if (personalDeckIds.has(deckId)) return false;
     if (!deckCatalog.some(deck => deck.id === deckId)) return false;
 
@@ -15,7 +15,7 @@ export function addPersonalDeck(deckId: string): boolean {
     return true;
 }
 
-export function removePersonalDeck(deckId: string): boolean {
+export function removePersonalDeck(deckId: number): boolean {
     return personalDeckIds.delete(deckId);
 }
 
