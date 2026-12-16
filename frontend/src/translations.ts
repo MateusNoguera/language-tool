@@ -46,7 +46,21 @@ const ptBR = {
     flashcardsRadicalName: "Nome",
     flashcardsMeaning: "Significado",
     flashcardsDeckAdded: "Adicionado",
-    flashcardsRemoveDeck: "Remover"
+    flashcardsRemoveDeck: "Remover",
+    loginTitle: "Entrar",
+    loginDescription: "Acesse sua conta no Language Tool.",
+    loginButton: "Entrar",
+    loginNoAccount: "Não possui uma conta?",
+    registerLink: "Cadastrar-se",
+    registerTitle: "Criar conta",
+    registerDescription: "Comece sua jornada de aprendizado.",
+    registerButton: "Criar conta",
+    registerHasAccount: "Já possui uma conta?",
+    loginLink: "Entrar",
+    authName: "Nome",
+    authEmail: "E-mail",
+    authPassword: "Senha",
+    authConfirmPassword: "Confirmar senha"
 };
 
 type TranslationKey = keyof typeof ptBR;
@@ -102,7 +116,21 @@ export const translations = {
         flashcardsRadicalName: "Name",
         flashcardsMeaning: "Meaning",
         flashcardsDeckAdded: "Added",
-        flashcardsRemoveDeck: "Remove"
+        flashcardsRemoveDeck: "Remove",
+        loginTitle: "Sign in",
+        loginDescription: "Access your Language Tool account.",
+        loginButton: "Sign in",
+        loginNoAccount: "Don't have an account?",
+        registerLink: "Sign up",
+        registerTitle: "Create an account",
+        registerDescription: "Start your learning journey.",
+        registerButton: "Create account",
+        registerHasAccount: "Already have an account?",
+        loginLink: "Sign in",
+        authName: "Name",
+        authEmail: "Email",
+        authPassword: "Password",
+        authConfirmPassword: "Confirm password"
     }
 } satisfies Record<"pt-BR" | "en", TranslationDictionary>;
 

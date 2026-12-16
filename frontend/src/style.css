@@ -961,3 +961,132 @@ html:not(.i18n-ready) [data-i18n] {
 }
 
 /* End Flashcards Module */
+
+/* Start Authentication */
+.AuthMain {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: calc(100dvh - var(--header-height));
+    padding: 24px;
+}
+
+.AuthCard {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 420px;
+    padding: clamp(24px, 4vw, 36px);
+    background-color: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+}
+
+.AuthHeading {
+    margin-bottom: 32px;
+    text-align: center;
+}
+
+.AuthHeading h1 {
+    margin: 0 0 8px;
+    font-size: 28px;
+    color: var(--text-primary);
+}
+
+.AuthHeading p {
+    margin: 0;
+    font-size: 14px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+}
+
+.AuthForm {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.AuthField {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.AuthField label {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-primary);
+}
+
+.AuthField input {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 44px;
+    padding: 12px;
+    font: inherit;
+    color: var(--text-primary);
+    background-color: var(--bg-primary);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.AuthField input:focus {
+    outline: none;
+    border-color: var(--accent-color);
+    box-shadow: 0 0 0 2px var(--accent-color);
+}
+
+.AuthSubmitButton {
+    min-height: 44px;
+    padding: 12px;
+    font: inherit;
+    font-weight: 600;
+    color: #ffffff;
+    background-color: var(--accent-color);
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: opacity 0.2s;
+}
+
+:root[data-theme="dark"] .AuthSubmitButton {
+    color: #111827;
+}
+
+.AuthSubmitButton:hover {
+    opacity: 0.85;
+}
+
+.AuthSubmitButton:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.AuthMessage {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.AuthFooter {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 24px;
+    font-size: 14px;
+    color: var(--text-secondary);
+}
+
+.AuthFooter a {
+    color: var(--accent-color);
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.AuthFooter a:hover {
+    text-decoration: underline;
+}
+
+/* End Authentication */

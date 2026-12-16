@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Language Tool | Register</title>
+    <script>
+        const savedTheme = localStorage.getItem("preferredTheme");
+        const savedLanguage = localStorage.getItem("preferredLanguage");
+        document.documentElement.dataset.theme = savedTheme === "light" ? "light" : "dark";
+        document.documentElement.lang = savedLanguage === "en" ? "en" : "pt-BR";
+    </script>
+    <link rel="stylesheet" href="./src/style.css">
+</head>
+
+<body>
+    <header class="Header">
+        <div class="HeaderContent">
+            <div class="HeaderBrand">
+                <span class="HeaderLogo">Language Tool</span>
+            </div>
+
+            <div class="HeaderSettings">
+                <div class="LanguageSwitcher" role="group" aria-label="Language selector">
+                    <button class="LanguageOption" type="button" data-lang-value="pt-BR" aria-label="Português"> PT </button>
+                    <button class="LanguageOption" type="button" data-lang-value="en" aria-label="English"> EN </button>
+                </div>
+
+                <div class="ThemeSwitcher" role="group" aria-label="Theme switcher">
+                    <button class="ThemeOption" type="button" data-theme-value="light" aria-label="Light mode">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="12" cy="12" r="4"></circle>
+                            <path d="M12 2V5"></path>
+                            <path d="M12 19V22"></path>
+                            <path d="M2 12H5"></path>
+                            <path d="M19 12H22"></path>
+                            <path d="M4.93 4.93L7.05 7.05"></path>
+                            <path d="M16.95 16.95L19.07 19.07"></path>
+                            <path d="M16.95 7.05L19.07 4.93"></path>
+                            <path d="M4.93 19.07L7.05 16.95"></path>
+                        </svg>
+
+                    </button>
+
+                    <button class="ThemeOption" type="button" data-theme-value="dark" aria-label="Dark mode">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M21 12.8A9 9 0 1 1 11.2 3A7 7 0 0 0 21 12.8Z"></path>
+                        </svg>
+                    </button>
+                </div>
+
+            </div>
+
+        </div>
+
+    </header>
+
+    <main class="AuthMain">
+        <section class="AuthCard" aria-labelledby="registerTitle">
+            <div class="AuthHeading">
+                <h1 id="registerTitle" data-i18n="registerTitle">Criar conta</h1>
+                <p data-i18n="registerDescription">Comece sua jornada de aprendizado.</p>
+            </div>
+
+            <form id="registerForm" class="AuthForm">
+                <div class="AuthField">
+                    <label for="registerName" data-i18n="authName">Nome</label>
+                    <input type="text" id="registerName" name="name" autocomplete="name" minlength="2" maxlength="100" required>
+                </div>
+
+                <div class="AuthField">
+                    <label for="registerEmail" data-i18n="authEmail">E-mail</label>
+                    <input type="email" id="registerEmail" name="email" autocomplete="email" maxlength="254" required>
+                </div>
+
+                <div class="AuthField">
+                    <label for="registerPassword" data-i18n="authPassword">Senha</label>
+                    <input type="password" id="registerPassword" name="password" autocomplete="new-password" minlength="8" required>
+                </div>
+
+                <div class="AuthField">
+                    <label for="registerConfirmPassword" data-i18n="authConfirmPassword">Confirmar senha</label>
+                    <input type="password" id="registerConfirmPassword" name="confirmPassword" autocomplete="new-password" minlength="8" required>
+                </div>
+
+                <p id="registerMessage" class="AuthMessage" role="status" hidden></p>
+
+                <button type="submit" class="AuthSubmitButton" data-i18n="registerButton">Criar conta</button>
+            </form>
+
+            <div class="AuthFooter">
+                <span data-i18n="registerHasAccount">Já possui uma conta?</span>
+                <a href="./login.html" data-i18n="loginLink">Entrar</a>
+            </div>
+        </section>
+    </main>
+
+    <script type="module" src="./dist/auth.js"></script>
+
+</body>
+
+</html>
