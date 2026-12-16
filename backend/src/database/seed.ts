@@ -7,7 +7,8 @@ const SEEDS_DIRECTORY = resolve("backend", "src", "database", "seeds");
 const SEED_FILES: readonly string[] = [
     "japanese/hiragana.sql",
     "japanese/katakana.sql",
-    "japanese/radicals.sql"
+    "japanese/radicals.sql",
+    "japanese/decks.sql"
 ];
 
 async function executeSeed(filename: string): Promise<void> {
