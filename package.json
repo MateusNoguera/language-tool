@@ -8,7 +8,8 @@
     "dev:frontend": "tsc -p frontend/tsconfig.json --watch",
     "build:backend": "tsc -p backend/tsconfig.json",
     "start": "node --env-file=.env backend/dist/server.js",
-    "migrate": "npm run build:backend && node --env-file=.env backend/dist/database/migrate.js"
+    "migrate": "npm run build:backend && node --env-file=.env backend/dist/database/migrate.js",
+    "seed": "npm run build:backend && node --env-file=.env backend/dist/database/seed.js"
   },
   "keywords": [],
   "author": "",
