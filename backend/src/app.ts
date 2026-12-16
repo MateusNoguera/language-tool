@@ -4,10 +4,18 @@ import languagesRoutes from "./routes/languagesRoutes.js";
 import decksRoutes from "./routes/decksRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 import usersRoutes from "./routes/usersRoutes.js";
+import cors from "cors";
 
 const app = express();
 
 app.use(express.json());
+
+app.use(cors({
+    origin: [
+        "http://127.0.0.1:5500",
+        "http://localhost:5500"
+    ]
+}));
 
 app.use("/api/languages", languagesRoutes);
 
