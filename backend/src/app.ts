@@ -2,6 +2,8 @@ import express from "express";
 import { pool } from "./database/connection.js";
 import languagesRoutes from "./routes/languagesRoutes.js";
 import decksRoutes from "./routes/decksRoutes.js";
+import authRoutes from "./routes/authRoutes.js";
+import usersRoutes from "./routes/usersRoutes.js";
 
 const app = express();
 
@@ -10,6 +12,10 @@ app.use(express.json());
 app.use("/api/languages", languagesRoutes);
 
 app.use("/api/decks", decksRoutes);
+
+app.use("/api/auth", authRoutes);
+
+app.use("/api/users", usersRoutes);
 
 app.get("/api/health", (_req, res) => {
     res.status(200).json({
