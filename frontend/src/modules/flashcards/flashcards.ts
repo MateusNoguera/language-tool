@@ -1,5 +1,5 @@
 import { registerModuleLifecycle } from "../moduleManager.js";
-import { deckCatalog, loadDeckCatalog, type FlashcardDeck } from "./deckCatalog.js";
+import { deckCatalog, loadDeckCatalog, loadDeckContents, type FlashcardDeck, type FlashcardContent } from "./deckCatalog.js";
 import { translations, type Language } from "../../translations.js";
 import { addPersonalDeck, getPersonalDecks, hasPersonalDeck, removePersonalDeck } from "./personalDecks.js";
 
@@ -22,6 +22,12 @@ export function initializeFlashcards(): void {
 
     let isCatalogLoading = false;
     let catalogLoadFailed = false;
+
+    let activePreview: {
+        deck: FlashcardDeck;
+        contents: FlashcardContent[] | null;
+        failed: boolean;
+    } | null = null;
 
     function renderPersonalDecks(): void {
         if (!personalDeckList || !emptyState) return;
@@ -104,8 +110,122 @@ export function initializeFlashcards(): void {
         return button;
     }
 
+    function renderDeckPreview(): void {
+        if (!deckPreviewContent || !activePreview) return;
+
+        const { deck, contents, failed } = activePreview;
+        const language: Language = document.documentElement.lang === "en" ? "en" : "pt-BR";
+        const labels = translations[language];
+
+        deckPreviewContent.replaceChildren();
+
+        const title = document.createElement("h3");
+        title.textContent = deck.name[language];
+
+        const description = document.createElement("p");
+        description.textContent = deck.description[language];
+
+        const count = document.createElement("p");
+        count.className = "FlashcardsCatalogDeckCount";
+        count.textContent = `${deck.totalContents} ${labels.flashcardsCardCount}`;
+
+        const contentTitle = document.createElement("h4");
+        contentTitle.textContent = labels.flashcardsDeckContent;
+
+        deckPreviewContent.append(title, description, count, contentTitle);
+
+        if (failed || !contents || contents.length === 0) {
+            const message = document.createElement("p");
+            message.className = "FlashcardsCatalogEmpty";
+            message.textContent = failed ? labels.flashcardsPreviewError
+                : !contents ? labels.flashcardsPreviewLoading : labels.flashcardsPreviewEmpty;
+
+            deckPreviewContent.append(message);
+            return;
+        }
+
+        const isKana = contents.every(content => content.content_type === "kana");
+
+        const table = document.createElement("table");
+        table.className = "FlashcardsPreviewTable";
+
+        const headerRow = table.createTHead().insertRow();
+        const headers = isKana
+            ? [labels.flashcardsPreviewCharacter, labels.flashcardsPreviewRomaji]
+            : [labels.flashcardsRadical, labels.flashcardsRadicalName, labels.flashcardsMeaning];
+
+        headers.forEach(label => {
+            const cell = document.createElement("th");
+            cell.scope = "col";
+            cell.textContent = label;
+            headerRow.append(cell);
+        });
+
+        const tableBody = table.createTBody();
+
+        contents.forEach(content => {
+            const row = tableBody.insertRow();
+
+            const characterCell = row.insertCell();
+            characterCell.className = "FlashcardsPreviewCharacter";
+            characterCell.lang = content.language_code;
+            characterCell.textContent = content.text;
+
+            if (isKana) {
+                row.insertCell().textContent = content.details?.romaji ?? "—";
+            } else {
+                const nameCell = row.insertCell();
+                nameCell.lang = content.language_code;
+                nameCell.textContent = content.details?.name ?? "—";
+
+                row.insertCell().textContent = content.meanings?.[language]?.join(", ") || "—";
+            }
+        });
+
+        const tableContainer = document.createElement("div");
+        tableContainer.className = "FlashcardsPreviewTableContainer";
+        tableContainer.tabIndex = 0;
+        tableContainer.setAttribute("role", "region");
+        tableContainer.setAttribute("aria-label", labels.flashcardsDeckContent);
+
+        tableContainer.append(table);
+
+        deckPreviewContent.append(tableContainer, createAddDeckButton(deck));
+    }
+
+    async function showDeckPreview(deck: FlashcardDeck): Promise<void> {
+        if (!catalog || !catalogContent || !deckPreview || !previewBackButton) return;
+
+        const preview = {
+            deck,
+            contents: null as FlashcardContent[] | null,
+            failed: false
+        };
+
+        activePreview = preview;
+
+        catalogContent.hidden = true;
+        deckPreview.hidden = false;
+
+        renderDeckPreview();
+        previewBackButton.focus();
+
+        try {
+            preview.contents = await loadDeckContents(deck.id);
+        } catch (error) {
+            preview.failed = true;
+            console.error("Failed to load deck contents:", error);
+        }
+
+        if (activePreview === preview && catalog.open) {
+            renderDeckPreview();
+        }
+    }
+
     function showCatalogList(): void {
         if (!catalogContent || !deckPreview || !catalogSearch) return;
+
+        activePreview = null;
 
         deckPreview.hidden = true;
         catalogContent.hidden = false;
@@ -170,7 +290,7 @@ export function initializeFlashcards(): void {
             previewButton.type = "button";
             previewButton.className = "FlashcardsCatalogPreviewButton";
             previewButton.textContent = translations[language].flashcardsPreviewDeck;
-            previewButton.disabled = true;
+            previewButton.addEventListener("click", () => showDeckPreview(deck));
 
             const addButton = createAddDeckButton(deck);
 
@@ -227,6 +347,7 @@ export function initializeFlashcards(): void {
     previewBackButton.addEventListener("click", showCatalogList);
 
     catalog.addEventListener("close", () => {
+        activePreview = null;
         addDeckButton.focus();
     });
 
@@ -282,6 +403,7 @@ export function initializeFlashcards(): void {
 
         if (catalog.open) {
             renderCatalog();
+            renderDeckPreview();
         }
     });
     

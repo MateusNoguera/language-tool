@@ -23,6 +23,19 @@ export type FlashcardDeck = {
     totalContents: number;
 };
 
+export interface FlashcardContent {
+    id: number;
+    text: string;
+    content_type: string;
+    language_code: string;
+    sort_order: number;
+    details: {
+        name?: string;
+        romaji?: string;
+    } | null;
+    meanings: Partial<Record<"pt-BR" | "en", string[]>> | null;
+}
+
 export let deckCatalog: readonly FlashcardDeck[] = [];
 
 export async function loadDeckCatalog(): Promise<void> {
@@ -41,4 +54,8 @@ export async function loadDeckCatalog(): Promise<void> {
         },
         totalContents: deck.total_contents
     }));
+}
+
+export async function loadDeckContents(deckId: number): Promise<FlashcardContent[]> {
+    return apiRequest<FlashcardContent[]>(`/decks/${deckId}/contents`);
 }

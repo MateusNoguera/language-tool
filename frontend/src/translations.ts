@@ -75,7 +75,12 @@ const ptBR = {
     authRegisterSuccess: "Conta criada com sucesso! Entre para continuar.",
     accountLogout: "Sair da conta",
     flashcardsCatalogLoading: "Carregando decks...",
-    flashcardsCatalogError: "Não foi possível carregar o catálogo."
+    flashcardsCatalogError: "Não foi possível carregar o catálogo.",
+    flashcardsPreviewCharacter: "Caractere",
+    flashcardsPreviewRomaji: "Romaji",
+    flashcardsPreviewLoading: "Carregando conteúdos...",
+    flashcardsPreviewError: "Não foi possível carregar os conteúdos.",
+    flashcardsPreviewEmpty: "Nenhum conteúdo encontrado."
 };
 
 type TranslationKey = keyof typeof ptBR;
@@ -160,7 +165,12 @@ export const translations = {
         authRegisterSuccess: "Account created successfully! Sign in to continue.",
         accountLogout: "Sign out",
         flashcardsCatalogLoading: "Loading decks...",
-        flashcardsCatalogError: "Unable to load the deck catalog."
+        flashcardsCatalogError: "Unable to load the deck catalog.",
+        flashcardsPreviewCharacter: "Character",
+        flashcardsPreviewRomaji: "Romaji",
+        flashcardsPreviewLoading: "Loading contents...",
+        flashcardsPreviewError: "Failed to load contents.",
+        flashcardsPreviewEmpty: "No contents found."
     }
 } satisfies Record<"pt-BR" | "en", TranslationDictionary>;
 
