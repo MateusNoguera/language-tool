@@ -84,7 +84,10 @@ const ptBR = {
     flashcardsPersonalDecksError: "Não foi possível carregar seus decks.",
     flashcardsPersonalDecksLogin: "Entre na sua conta para gerenciar seus decks.",
     flashcardsLoginToAdd: "Entre para adicionar",
-    flashcardsDeckActionError: "Não foi possível concluir a operação."
+    flashcardsDeckActionError: "Não foi possível concluir a operação.",
+    flashcardsStudy: "Estudar",
+    flashcardsBackToDecks: "Voltar aos decks",
+    flashcardsRevealAnswer: "Mostrar resposta"
 };
 
 type TranslationKey = keyof typeof ptBR;
@@ -178,7 +181,10 @@ export const translations = {
         flashcardsPersonalDecksError: "Unable to load your decks.",
         flashcardsPersonalDecksLogin: "Sign in to manage your decks.",
         flashcardsLoginToAdd: "Sign in to add",
-        flashcardsDeckActionError: "Unable to complete the operation."
+        flashcardsDeckActionError: "Unable to complete the operation.",
+        flashcardsStudy: "Study",
+        flashcardsBackToDecks: "Back to decks",
+        flashcardsRevealAnswer: "Show answer"
     }
 } satisfies Record<"pt-BR" | "en", TranslationDictionary>;
 

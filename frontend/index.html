@@ -107,20 +107,42 @@
 
         <main class="MainContent">
             <section class="FlashcardsModule" data-module-content="flashcards" hidden>
-                <div class="FlashcardsHeader">
-                    <h1 data-i18n="flashcardsTitle">Flashcards</h1>
-                    <p data-i18n="flashcardsDescription">Study and expand your vocabulary.</p>
+                <div id="flashcardsHome">
+                    <div class="FlashcardsHeader">
+                        <h1 data-i18n="flashcardsTitle">Flashcards</h1>
+                        <p data-i18n="flashcardsDescription">Study and expand your vocabulary.</p>
+                    </div>
+
+                    <div class="FlashcardsDeckHeader">
+                        <h2 data-i18n="flashcardsMyDecks">My decks</h2>
+                        <button class="FlashcardsAddDeckButton" id="flashcardsAddDeckButton" type="button" data-i18n="flashcardsAddDecks">Add decks</button>
+                    </div>
+
+                    <div class="FlashcardsDeckList" id="flashcardsDeckList">
+                        <div class="FlashcardsEmptyState" id="flashcardsEmptyState">
+                            <h3 data-i18n="flashcardsNoDecks">No decks added</h3>
+                            <p data-i18n="flashcardsNoDecksDescription">Explore the catalog and add decks to start studying.</p>
+                        </div>
+                    </div>
                 </div>
 
-                <div class="FlashcardsDeckHeader">
-                    <h2 data-i18n="flashcardsMyDecks">My decks</h2>
-                    <button class="FlashcardsAddDeckButton" id="flashcardsAddDeckButton" type="button" data-i18n="flashcardsAddDecks">Add decks</button>
-                </div>
+                <div id="flashcardsStudy" hidden>
+                    <div class="FlashcardsDeckHeader">
+                        <h2 id="flashcardsStudyTitle"></h2>
+                        <button class="FlashcardsAddDeckButton" id="flashcardsStudyBackButton" type="button" data-i18n="flashcardsBackToDecks">Back to decks</button>
+                    </div>
 
-                <div class="FlashcardsDeckList" id="flashcardsDeckList">
-                    <div class="FlashcardsEmptyState" id="flashcardsEmptyState">
-                        <h3 data-i18n="flashcardsNoDecks">No decks added</h3>
-                        <p data-i18n="flashcardsNoDecksDescription">Explore the catalog and add decks to start studying.</p>
+                    <p id="flashcardsStudyStatus" class="FlashcardsCatalogEmpty" role="status" hidden></p>
+
+                    <div class="FlashcardsStudyCard" id="flashcardsStudyCard" hidden>
+                        <span class="FlashcardsStudyCharacter" id="flashcardsStudyCharacter" lang="ja"></span>
+
+                        <div class="FlashcardsStudyAnswer" id="flashcardsStudyAnswer" tabindex="-1" hidden>
+                            <p id="flashcardsStudyReading"></p>
+                            <p id="flashcardsStudyMeaning"></p>
+                        </div>
+
+                        <button class="FlashcardsAddDeckButton" id="flashcardsRevealButton" type="button" data-i18n="flashcardsRevealAnswer">Show answer</button>
                     </div>
                 </div>
 

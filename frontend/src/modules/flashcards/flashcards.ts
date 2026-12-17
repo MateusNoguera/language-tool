@@ -3,6 +3,7 @@ import { deckCatalog, loadDeckCatalog, loadDeckContents, type FlashcardDeck, typ
 import { translations, type Language } from "../../translations.js";
 import { addPersonalDeck, getPersonalDecks, hasPersonalDeck, removePersonalDeck, loadPersonalDecks, clearPersonalDecks } from "./personalDecks.js";
 import { getToken } from "../../services/session.js";
+import { initializeStudySession } from "./studySession.js";
 
 export function initializeFlashcards(): void {
     const addDeckButton = document.querySelector<HTMLButtonElement>("#flashcardsAddDeckButton");
@@ -20,6 +21,8 @@ export function initializeFlashcards(): void {
     if (!addDeckButton || !catalog || !catalogCloseButton || !catalogSearch || !catalogList ||
     !catalogContent || !deckPreview || !deckPreviewContent || !previewBackButton ||
     !personalDeckList || !emptyState) return;
+
+    const studySession = initializeStudySession();
 
     let isCatalogLoading = false;
     let catalogLoadFailed = false;
@@ -123,7 +126,17 @@ export function initializeFlashcards(): void {
                 }
             });
 
-            actions.append(removeButton);
+            const studyButton = document.createElement("button");
+            studyButton.type = "button";
+            studyButton.className = "FlashcardsAddDeckButton";
+            studyButton.textContent = translations[language].flashcardsStudy;
+            studyButton.disabled = !studySession;
+
+            studyButton.addEventListener("click", () => {
+                void studySession?.start(deck);
+            });
+
+            actions.append(removeButton, studyButton);
             card.append(title, description, count, actions);
             personalDeckList.append(card);
         });
@@ -491,12 +504,16 @@ export function initializeFlashcards(): void {
 
     registerModuleLifecycle("flashcards", {
         onActivate: () => void refreshPersonalDecks(),
-        onDeactivate: closeCatalog
+        onDeactivate: () => {
+            closeCatalog();
+            studySession?.close();
+        }
     });
 
     document.addEventListener("language-tool:account-change", () => {
         if (!getToken()) {
             closeCatalog();
+            studySession?.close();
             void refreshPersonalDecks();
         }
     });
