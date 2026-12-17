@@ -1,6 +1,6 @@
 import { apiRequest } from "../../services/api.js";
 
-interface ApiDeck {
+export interface ApiDeck {
     id: number;
     name: string;
     description: string | null;
@@ -38,10 +38,8 @@ export interface FlashcardContent {
 
 export let deckCatalog: readonly FlashcardDeck[] = [];
 
-export async function loadDeckCatalog(): Promise<void> {
-    const decks = await apiRequest<ApiDeck[]>("/decks");
-
-    deckCatalog = decks.map(deck => ({
+export function mapApiDeck(deck: ApiDeck): FlashcardDeck {
+    return {
         id: deck.id,
         language: deck.language_code,
         name: {
@@ -53,7 +51,12 @@ export async function loadDeckCatalog(): Promise<void> {
             en: deck.description ?? ""
         },
         totalContents: deck.total_contents
-    }));
+    };
+}
+
+export async function loadDeckCatalog(): Promise<void> {
+    const decks = await apiRequest<ApiDeck[]>("/decks");
+    deckCatalog = decks.map(mapApiDeck);
 }
 
 export async function loadDeckContents(deckId: number): Promise<FlashcardContent[]> {

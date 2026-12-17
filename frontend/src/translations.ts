@@ -80,7 +80,11 @@ const ptBR = {
     flashcardsPreviewRomaji: "Romaji",
     flashcardsPreviewLoading: "Carregando conteúdos...",
     flashcardsPreviewError: "Não foi possível carregar os conteúdos.",
-    flashcardsPreviewEmpty: "Nenhum conteúdo encontrado."
+    flashcardsPreviewEmpty: "Nenhum conteúdo encontrado.",
+    flashcardsPersonalDecksError: "Não foi possível carregar seus decks.",
+    flashcardsPersonalDecksLogin: "Entre na sua conta para gerenciar seus decks.",
+    flashcardsLoginToAdd: "Entre para adicionar",
+    flashcardsDeckActionError: "Não foi possível concluir a operação."
 };
 
 type TranslationKey = keyof typeof ptBR;
@@ -170,7 +174,11 @@ export const translations = {
         flashcardsPreviewRomaji: "Romaji",
         flashcardsPreviewLoading: "Loading contents...",
         flashcardsPreviewError: "Failed to load contents.",
-        flashcardsPreviewEmpty: "No contents found."
+        flashcardsPreviewEmpty: "No contents found.",
+        flashcardsPersonalDecksError: "Unable to load your decks.",
+        flashcardsPersonalDecksLogin: "Sign in to manage your decks.",
+        flashcardsLoginToAdd: "Sign in to add",
+        flashcardsDeckActionError: "Unable to complete the operation."
     }
 } satisfies Record<"pt-BR" | "en", TranslationDictionary>;
 

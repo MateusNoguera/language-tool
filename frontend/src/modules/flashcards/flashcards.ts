@@ -1,7 +1,8 @@
 import { registerModuleLifecycle } from "../moduleManager.js";
 import { deckCatalog, loadDeckCatalog, loadDeckContents, type FlashcardDeck, type FlashcardContent } from "./deckCatalog.js";
 import { translations, type Language } from "../../translations.js";
-import { addPersonalDeck, getPersonalDecks, hasPersonalDeck, removePersonalDeck } from "./personalDecks.js";
+import { addPersonalDeck, getPersonalDecks, hasPersonalDeck, removePersonalDeck, loadPersonalDecks, clearPersonalDecks } from "./personalDecks.js";
+import { getToken } from "../../services/session.js";
 
 export function initializeFlashcards(): void {
     const addDeckButton = document.querySelector<HTMLButtonElement>("#flashcardsAddDeckButton");
@@ -22,12 +23,52 @@ export function initializeFlashcards(): void {
 
     let isCatalogLoading = false;
     let catalogLoadFailed = false;
+    let isPersonalDecksLoading = false;
+    let personalDecksLoadFailed = false;
+    let isPersonalDeckUpdating = false;
 
     let activePreview: {
         deck: FlashcardDeck;
         contents: FlashcardContent[] | null;
         failed: boolean;
     } | null = null;
+
+    async function refreshPersonalDecks(): Promise<void> {
+        const token = getToken();
+
+        if (!token) {
+            clearPersonalDecks();
+            isPersonalDecksLoading = false;
+            personalDecksLoadFailed = false;
+            renderPersonalDecks();
+            updateDeckActionButtons();
+            return;
+        }
+
+        if (isPersonalDecksLoading || isPersonalDeckUpdating) return;
+
+        isPersonalDecksLoading = true;
+        personalDecksLoadFailed = false;
+
+        renderPersonalDecks();
+        updateDeckActionButtons();
+
+        try {
+            await loadPersonalDecks();
+        } catch (error) {
+            if (getToken() === token) {
+                personalDecksLoadFailed = true;
+            }
+
+            console.error("Failed to load personal decks:", error);
+        } finally {
+            if (getToken() === token) {
+                isPersonalDecksLoading = false;
+                renderPersonalDecks();
+                updateDeckActionButtons();
+            }
+        }
+    }
 
     function renderPersonalDecks(): void {
         if (!personalDeckList || !emptyState) return;
@@ -37,6 +78,19 @@ export function initializeFlashcards(): void {
 
         personalDeckList.replaceChildren(emptyState);
         emptyState.hidden = decks.length > 0;
+
+        if (!getToken() || isPersonalDecksLoading || personalDecksLoadFailed) {
+            emptyState.hidden = true;
+
+            const message = document.createElement("p");
+            message.className = "FlashcardsCatalogEmpty";
+            message.textContent = !getToken() ? translations[language].flashcardsPersonalDecksLogin
+                : isPersonalDecksLoading ? translations[language].flashcardsCatalogLoading
+                : translations[language].flashcardsPersonalDecksError;
+
+            personalDeckList.append(message);
+            return;
+        }
 
         decks.forEach(deck => {
             const card = document.createElement("article");
@@ -61,13 +115,12 @@ export function initializeFlashcards(): void {
             removeButton.className = "FlashcardsRemoveDeckButton";
             removeButton.textContent = translations[language].flashcardsRemoveDeck;
 
-            removeButton.addEventListener("click", () => {
-                if (!removePersonalDeck(deck.id)) return;
+            removeButton.disabled = isPersonalDeckUpdating;
 
-                renderPersonalDecks();
-                renderCatalog();
-
-                addDeckButton?.focus();
+            removeButton.addEventListener("click", async () => {
+                if (await runPersonalDeckAction(() => removePersonalDeck(deck.id))) {
+                    addDeckButton?.focus();
+                }
             });
 
             actions.append(removeButton);
@@ -76,36 +129,79 @@ export function initializeFlashcards(): void {
         });
     }
 
-    function createAddDeckButton(deck: FlashcardDeck): HTMLButtonElement {
+    function updateAddDeckButton(button: HTMLButtonElement, deckId: number): void {
         const language: Language = document.documentElement.lang === "en" ? "en" : "pt-BR";
         const labels = translations[language];
+        const added = hasPersonalDeck(deckId);
 
+        button.disabled = !getToken() || added || isPersonalDecksLoading ||
+            personalDecksLoadFailed || isPersonalDeckUpdating;
+
+        button.textContent = !getToken() ? labels.flashcardsLoginToAdd
+            : added ? labels.flashcardsDeckAdded : labels.flashcardsAddDeck;
+    }
+
+    function updateDeckActionButtons(): void {
+        catalog?.querySelectorAll<HTMLButtonElement>(".FlashcardsAddDeckButton[data-deck-id]").forEach(button => {
+            updateAddDeckButton(button, Number(button.dataset.deckId));
+        });
+
+        personalDeckList?.querySelectorAll<HTMLButtonElement>(".FlashcardsRemoveDeckButton").forEach(button => {
+            button.disabled = isPersonalDeckUpdating;
+        });
+    }
+
+    async function runPersonalDeckAction(action: () => Promise<boolean>): Promise<boolean> {
+        const token = getToken();
+
+        if (!token || isPersonalDeckUpdating || isPersonalDecksLoading || personalDecksLoadFailed) return false;
+
+        isPersonalDeckUpdating = true;
+        updateDeckActionButtons();
+
+        let changed = false;
+
+        try {
+            changed = await action();
+        } catch (error) {
+            console.error("Failed to update personal decks:", error);
+
+            if (getToken() === token) {
+                const language: Language = document.documentElement.lang === "en" ? "en" : "pt-BR";
+                window.alert(translations[language].flashcardsDeckActionError);
+            }
+        } finally {
+            isPersonalDeckUpdating = false;
+
+            if (changed) {
+                renderPersonalDecks();
+            }
+
+            updateDeckActionButtons();
+        }
+
+        return changed;
+    }
+
+    function createAddDeckButton(deck: FlashcardDeck): HTMLButtonElement {
         const button = document.createElement("button");
         button.type = "button";
         button.className = "FlashcardsAddDeckButton";
+        button.dataset.deckId = String(deck.id);
 
-        function updateButton(): void {
-            const added = hasPersonalDeck(deck.id);
+        button.addEventListener("click", async () => {
+            if (!await runPersonalDeckAction(() => addPersonalDeck(deck))) return;
 
-            button.disabled = added;
-            button.textContent = added ? labels.flashcardsDeckAdded : labels.flashcardsAddDeck;
-        }
-
-        button.addEventListener("click", () => {
-            if (!addPersonalDeck(deck.id)) return;
-
-            updateButton();
-            renderPersonalDecks();
+            if (!catalog?.open) return;
 
             if (deckPreview && !deckPreview.hidden) {
-                renderCatalog();
                 previewBackButton?.focus();
             } else {
                 catalogSearch?.focus();
             }
         });
 
-        updateButton();
+        updateAddDeckButton(button, deck.id);
 
         return button;
     }
@@ -394,8 +490,15 @@ export function initializeFlashcards(): void {
     });
 
     registerModuleLifecycle("flashcards", {
-        onActivate: renderPersonalDecks,
+        onActivate: () => void refreshPersonalDecks(),
         onDeactivate: closeCatalog
+    });
+
+    document.addEventListener("language-tool:account-change", () => {
+        if (!getToken()) {
+            closeCatalog();
+            void refreshPersonalDecks();
+        }
     });
 
     document.addEventListener("language-tool:language-change", () => {

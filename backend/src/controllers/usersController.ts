@@ -1,6 +1,16 @@
 import type { Request, Response } from "express";
 import { pool } from "../database/connection.js";
 
+function parseDeckId(rawId: unknown): number | null {
+    if (typeof rawId !== "string" || !/^\d+$/.test(rawId)) return null;
+
+    const deckId = Number(rawId);
+
+    if (!Number.isInteger(deckId) || deckId <= 0 || deckId > 2147483647) return null;
+
+    return deckId;
+}
+
 export async function getCurrentUser(req: Request, res: Response): Promise<void> {
     if (!req.userId) {
         res.status(401).json({ message: "Authentication required." });
@@ -58,5 +68,73 @@ export async function getUserDecks(req: Request, res: Response): Promise<void> {
     } catch (error) {
         console.error("Failed to retrieve user decks:", error);
         res.status(500).json({ message: "Failed to retrieve user decks." });
+    }
+}
+
+export async function addUserDeck(req: Request, res: Response): Promise<void> {
+    if (!req.userId) {
+        res.status(401).json({ message: "Authentication required." });
+        return;
+    }
+
+    const deckId = parseDeckId(req.params.id);
+
+    if (deckId === null) {
+        res.status(400).json({ message: "Invalid deck ID." });
+        return;
+    }
+
+    try {
+        const deckResult = await pool.query(`
+            SELECT d.id
+            FROM decks AS d
+            INNER JOIN languages AS l ON l.id = d.language_id
+            WHERE d.id = $1
+                AND l.is_active = TRUE
+                AND (d.owner_id IS NULL OR d.owner_id = $2)
+        `, [deckId, req.userId]);
+
+        if (deckResult.rows.length === 0) {
+            res.status(404).json({ message: "Deck not found." });
+            return;
+        }
+
+        const result = await pool.query(`
+            INSERT INTO user_decks (user_id, deck_id)
+            VALUES ($1, $2)
+            ON CONFLICT (user_id, deck_id) DO NOTHING
+            RETURNING deck_id
+        `, [req.userId, deckId]);
+
+        res.status(result.rows.length > 0 ? 201 : 200).json({ deck_id: deckId });
+    } catch (error) {
+        console.error("Failed to add user deck:", error);
+        res.status(500).json({ message: "Failed to add user deck." });
+    }
+}
+
+export async function removeUserDeck(req: Request, res: Response): Promise<void> {
+    if (!req.userId) {
+        res.status(401).json({ message: "Authentication required." });
+        return;
+    }
+
+    const deckId = parseDeckId(req.params.id);
+
+    if (deckId === null) {
+        res.status(400).json({ message: "Invalid deck ID." });
+        return;
+    }
+
+    try {
+        await pool.query(`
+            DELETE FROM user_decks
+            WHERE user_id = $1 AND deck_id = $2
+        `, [req.userId, deckId]);
+
+        res.status(204).send();
+    } catch (error) {
+        console.error("Failed to remove user deck:", error);
+        res.status(500).json({ message: "Failed to remove user deck." });
     }
 }
