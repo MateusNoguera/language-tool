@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import { pool } from "../database/connection.js";
+import { recordFlashcardReview, StudyReviewError } from "../services/studyProgress.js";
 
 function parseDeckId(rawId: unknown): number | null {
     if (typeof rawId !== "string" || !/^\d+$/.test(rawId)) return null;
@@ -136,5 +137,42 @@ export async function removeUserDeck(req: Request, res: Response): Promise<void>
     } catch (error) {
         console.error("Failed to remove user deck:", error);
         res.status(500).json({ message: "Failed to remove user deck." });
+    }
+}
+
+export async function reviewUserDeckContent(req: Request, res: Response): Promise<void> {
+    if (!req.userId) {
+        res.status(401).json({ message: "Authentication required." });
+        return;
+    }
+
+    const deckId = parseDeckId(req.params.id);
+    const contentId = typeof req.body?.content_id === "number"
+        ? parseDeckId(String(req.body.content_id)) : null;
+
+    const rating = req.body?.rating;
+
+    if (deckId === null || contentId === null) {
+        res.status(400).json({ message: "Invalid deck or content ID." });
+        return;
+    }
+
+    if (rating !== 1 && rating !== 2 && rating !== 3 && rating !== 4) {
+        res.status(400).json({ message: "Invalid rating." });
+        return;
+    }
+
+    try {
+        const result = await recordFlashcardReview(req.userId, deckId, contentId, rating);
+
+        res.status(200).json(result);
+    } catch (error) {
+        if (error instanceof StudyReviewError) {
+            res.status(error.status).json({ message: error.message });
+            return;
+        }
+
+        console.error("Failed to review study content:", error);
+        res.status(500).json({ message: "Failed to review study content." });
     }
 }
