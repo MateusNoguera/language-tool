@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import { pool } from "../database/connection.js";
 import { recordFlashcardReview, StudyReviewError } from "../services/studyProgress.js";
+import { getNextFlashcard } from "../services/studyQueue.js";
 
 function parseDeckId(rawId: unknown): number | null {
     if (typeof rawId !== "string" || !/^\d+$/.test(rawId)) return null;
@@ -174,5 +175,33 @@ export async function reviewUserDeckContent(req: Request, res: Response): Promis
 
         console.error("Failed to review study content:", error);
         res.status(500).json({ message: "Failed to review study content." });
+    }
+}
+
+export async function getNextUserDeckContent(req: Request, res: Response): Promise<void> {
+    if (!req.userId) {
+        res.status(401).json({ message: "Authentication required." });
+        return;
+    }
+
+    const deckId = parseDeckId(req.params.id);
+
+    if (deckId === null) {
+        res.status(400).json({ message: "Invalid deck ID." });
+        return;
+    }
+
+    try {
+        const result = await getNextFlashcard(req.userId, deckId);
+
+        res.status(200).json(result);
+    } catch (error) {
+        if (error instanceof StudyReviewError) {
+            res.status(error.status).json({ message: error.message });
+            return;
+        }
+
+        console.error("Failed to retrieve next study content:", error);
+        res.status(500).json({ message: "Failed to retrieve next study content." });
     }
 }
