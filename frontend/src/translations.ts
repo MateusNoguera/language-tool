@@ -87,7 +87,13 @@ const ptBR = {
     flashcardsDeckActionError: "Não foi possível concluir a operação.",
     flashcardsStudy: "Estudar",
     flashcardsBackToDecks: "Voltar aos decks",
-    flashcardsRevealAnswer: "Mostrar resposta"
+    flashcardsRevealAnswer: "Mostrar resposta",
+    flashcardsStudyError: "Não foi possível carregar o cartão. Volte aos decks e tente novamente.",
+    flashcardsStudyEmpty: "Nenhum cartão disponível para estudar agora.",
+    flashcardsNextReview: "Próxima revisão em {date}.",
+    flashcardsAgain: "Errei",
+    flashcardsHard: "Difícil",
+    flashcardsGood: "Bom"
 };
 
 type TranslationKey = keyof typeof ptBR;
@@ -184,7 +190,13 @@ export const translations = {
         flashcardsDeckActionError: "Unable to complete the operation.",
         flashcardsStudy: "Study",
         flashcardsBackToDecks: "Back to decks",
-        flashcardsRevealAnswer: "Show answer"
+        flashcardsRevealAnswer: "Show answer",
+        flashcardsStudyError: "Unable to load the card. Go back to your decks and try again.",
+        flashcardsStudyEmpty: "No cards available to study right now.",
+        flashcardsNextReview: "Next review: {date}.",
+        flashcardsAgain: "Again",
+        flashcardsHard: "Hard",
+        flashcardsGood: "Good"
     }
 } satisfies Record<"pt-BR" | "en", TranslationDictionary>;
 

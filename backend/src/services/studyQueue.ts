@@ -1,11 +1,19 @@
+import { Rating } from "ts-fsrs";
 import { pool } from "../database/connection.js";
-import { StudyReviewError } from "./studyProgress.js";
+import { studyCardColumns, StudyReviewError } from "./studyProgress.js";
+import { createStudyCard, previewStudyCard, type StudyCard } from "./studyScheduler.js";
+
+type QueueRow = {
+    content_id: number | null;
+    next_due_at: Date | null;
+} & (StudyCard | { cardId: null });
 
 export async function getNextFlashcard(userId: number, deckId: number) {
-    const result = await pool.query(`
+    const result = await pool.query<QueueRow>(`
         WITH authorized_deck AS (
             SELECT d.id
             FROM user_decks AS ud
+            INNER JOIN users AS u ON u.id = ud.user_id AND u.is_active = TRUE
             INNER JOIN decks AS d ON d.id = ud.deck_id
             INNER JOIN languages AS l ON l.id = d.language_id
             WHERE ud.user_id = $1
@@ -14,11 +22,7 @@ export async function getNextFlashcard(userId: number, deckId: number) {
                 AND (d.owner_id IS NULL OR d.owner_id = $1)
         ),
         deck_cards AS (
-            SELECT
-                ci.id AS content_id,
-                COALESCE(sc.state, 0) AS state,
-                COALESCE(sc.schedule_status, 'new') AS schedule_status,
-                sc.due_at
+            SELECT ci.id AS content_id, ${studyCardColumns}
             FROM authorized_deck AS ad
             INNER JOIN deck_contents AS dc ON dc.deck_id = ad.id
             INNER JOIN content_items AS ci ON ci.id = dc.content_id
@@ -31,28 +35,25 @@ export async function getNextFlashcard(userId: number, deckId: number) {
         next_card AS (
             SELECT *
             FROM deck_cards
-            WHERE schedule_status IN ('new', 'learning', 'review')
-                AND (due_at IS NULL OR due_at <= CURRENT_TIMESTAMP)
+            WHERE ("cardId" IS NULL OR "scheduleStatus" IN ('new', 'learning', 'review'))
+                AND ("dueAt" IS NULL OR "dueAt" <= CURRENT_TIMESTAMP)
             ORDER BY
-                CASE schedule_status
+                CASE "scheduleStatus"
                     WHEN 'learning' THEN 0
                     WHEN 'review' THEN 1
                     ELSE 2
                 END,
-                due_at ASC NULLS LAST,
+                "dueAt" ASC NULLS LAST,
                 RANDOM()
             LIMIT 1
         )
         SELECT
-            nc.content_id,
-            nc.state,
-            nc.schedule_status,
-            nc.due_at,
+            nc.*,
             (
-                SELECT MIN(due_at)
+                SELECT MIN("dueAt")
                 FROM deck_cards
-                WHERE due_at > CURRENT_TIMESTAMP
-                    AND schedule_status IN ('learning', 'review')
+                WHERE "dueAt" > CURRENT_TIMESTAMP
+                    AND "scheduleStatus" IN ('learning', 'review')
             ) AS next_due_at
         FROM authorized_deck AS ad
         LEFT JOIN next_card AS nc ON TRUE
@@ -62,15 +63,29 @@ export async function getNextFlashcard(userId: number, deckId: number) {
         throw new StudyReviewError(404, "Study deck not found.");
     }
 
-    const row = result.rows[0];
+    const { content_id, next_due_at, ...progress } = result.rows[0];
+
+    if (content_id === null) {
+        return { card: null, next_due_at, review_options: [] };
+    }
+
+    const now = new Date();
+    const card = progress.cardId === null ? await createStudyCard(now) : progress;
+    const preview = await previewStudyCard(card, now);
 
     return {
-        card: row.content_id === null ? null : {
-            content_id: row.content_id,
-            state: row.state,
-            schedule_status: row.schedule_status,
-            due_at: row.due_at
+        card: {
+            content_id,
+            state: card.state,
+            schedule_status: card.scheduleStatus,
+            due_at: progress.cardId === null ? null : card.dueAt
         },
-        next_due_at: row.next_due_at
+        next_due_at,
+        review_options: preview
+            .filter(({ grade }) => grade !== Rating.Easy)
+            .map(({ grade, card: outcome }) => ({
+                rating: grade,
+                interval_seconds: Math.round((outcome.dueAt.getTime() - now.getTime()) / 1000)
+            }))
     };
 }

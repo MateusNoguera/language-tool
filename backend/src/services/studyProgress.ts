@@ -1,6 +1,21 @@
 import { pool } from "../database/connection.js";
 import { createStudyCard, reviewStudyCard, type StudyCard, type StudyRating } from "./studyScheduler.js";
 
+export const studyCardColumns = `
+    sc.id AS "cardId",
+    sc.stability,
+    sc.stability_fast AS "stabilityFast",
+    sc.difficulty,
+    sc.due_at AS "dueAt",
+    sc.last_review_at AS "lastReviewAt",
+    sc.state,
+    sc.schedule_status AS "scheduleStatus",
+    sc.reps,
+    sc.lapses,
+    sc.scheduled_days AS "scheduledDays",
+    sc.learning_step AS "learningStep"
+`;
+
 export class StudyReviewError extends Error {
     constructor(public readonly status: number, message: string) {
         super(message);
@@ -38,20 +53,8 @@ export async function recordFlashcardReview(userId: number, deckId: number, cont
         }
 
         const progressResult = await client.query<StudyCard>(`
-            SELECT
-                id AS "cardId",
-                stability,
-                stability_fast AS "stabilityFast",
-                difficulty,
-                due_at AS "dueAt",
-                last_review_at AS "lastReviewAt",
-                state,
-                schedule_status AS "scheduleStatus",
-                reps,
-                lapses,
-                scheduled_days AS "scheduledDays",
-                learning_step AS "learningStep"
-            FROM user_study_cards
+            SELECT ${studyCardColumns}
+            FROM user_study_cards AS sc
             WHERE user_id = $1
                 AND content_id = $2
                 AND study_mode = 'flashcards'

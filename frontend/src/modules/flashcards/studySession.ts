@@ -1,5 +1,29 @@
 import { translations, type Language } from "../../translations.js";
 import { loadDeckContents, type FlashcardContent, type FlashcardDeck } from "./deckCatalog.js";
+import { loadNextFlashcard, type StudyQueueResult } from "./studyQueue.js";
+
+interface StudySession {
+    deck: FlashcardDeck;
+    contents: FlashcardContent[];
+    queue: StudyQueueResult | null;
+    failed: boolean;
+    revealed: boolean;
+}
+
+function formatReviewInterval(seconds: number, language: Language): string {
+    if (seconds < 60) return `${seconds} s`;
+
+    if (seconds < 3600) {
+        const minutes = Math.floor(seconds / 60);
+        const rest = seconds % 60;
+        return rest ? `${minutes} min ${rest} s` : `${minutes} min`;
+    }
+
+    const inDays = seconds >= 86400;
+    const value = seconds / (inDays ? 86400 : 3600);
+    const formatted = value.toLocaleString(language, { maximumFractionDigits: 1 });
+    return `${formatted} ${inDays ? "d" : "h"}`;
+}
 
 export function initializeStudySession() {
     const home = document.querySelector<HTMLElement>("#flashcardsHome");
@@ -17,28 +41,33 @@ export function initializeStudySession() {
     if (!home || !study || !title || !status || !card || !character || !answer ||
         !reading || !meaning || !revealButton || !backButton) return null;
 
-    let activeSession: {
-        deck: FlashcardDeck;
-        contents: FlashcardContent[] | null;
-        failed: boolean;
-        revealed: boolean;
-    } | null = null;
+    const reviewButtons = answer.querySelectorAll<HTMLButtonElement>("[data-rating]");
+    let activeSession: StudySession | null = null;
 
     const render = (): void => {
         if (!activeSession) return;
 
         const language: Language = document.documentElement.lang === "en" ? "en" : "pt-BR";
         const labels = translations[language];
-        const { deck, contents, failed, revealed } = activeSession;
-        const currentContent = contents?.[0];
+        const { deck, contents, queue, failed, revealed } = activeSession;
+        const contentId = queue?.card?.content_id;
+        const currentContent = contents.find(content => content.id === contentId);
 
         title.textContent = deck.name[language];
         status.hidden = currentContent !== undefined;
         card.hidden = currentContent === undefined;
 
         if (!currentContent) {
-            status.textContent = failed ? labels.flashcardsPreviewError
-                : !contents ? labels.flashcardsPreviewLoading : labels.flashcardsPreviewEmpty;
+            if (failed || queue?.card) {
+                status.textContent = labels.flashcardsStudyError;
+            } else if (!queue) {
+                status.textContent = labels.flashcardsPreviewLoading;
+            } else if (queue.next_due_at) {
+                const nextReview = new Date(queue.next_due_at).toLocaleString(language);
+                status.textContent = labels.flashcardsNextReview.replace("{date}", nextReview);
+            } else {
+                status.textContent = labels.flashcardsStudyEmpty;
+            }
             return;
         }
 
@@ -49,12 +78,25 @@ export function initializeStudySession() {
 
         answer.hidden = !revealed;
         revealButton.hidden = revealed;
+
+        if (!revealed) return;
+
+        reviewButtons.forEach(button => {
+            const rating = Number(button.dataset.rating);
+            const option = queue?.review_options.find(item => item.rating === rating);
+            const interval = button.querySelector("small");
+
+            if (interval) {
+                interval.textContent = option ? formatReviewInterval(option.interval_seconds, language) : "—";
+            }
+        });
     };
 
     const start = async (deck: FlashcardDeck): Promise<void> => {
-        const session = {
+        const session: StudySession = {
             deck,
-            contents: null as FlashcardContent[] | null,
+            contents: [],
+            queue: null,
             failed: false,
             revealed: false
         };
@@ -68,7 +110,15 @@ export function initializeStudySession() {
         backButton.focus();
 
         try {
-            session.contents = await loadDeckContents(deck.id);
+            const [contents, queue] = await Promise.all([
+                loadDeckContents(deck.id),
+                loadNextFlashcard(deck.id)
+            ]);
+
+            if (activeSession !== session) return;
+
+            session.contents = contents;
+            session.queue = queue;
         } catch (error) {
             session.failed = true;
             console.error("Failed to load study session:", error);
@@ -86,7 +136,7 @@ export function initializeStudySession() {
     };
 
     revealButton.addEventListener("click", () => {
-        if (!activeSession?.contents?.length) return;
+        if (!activeSession?.queue?.card || card.hidden) return;
 
         activeSession.revealed = true;
         render();

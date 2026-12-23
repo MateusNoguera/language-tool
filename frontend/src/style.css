@@ -1038,6 +1038,38 @@ html:not(.i18n-ready) [data-i18n] {
     display: none;
 }
 
+.FlashcardsReviewActions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 24px;
+}
+
+.FlashcardsReviewActions button {
+    display: grid;
+    gap: 4px;
+    flex: 1 1 100px;
+    max-width: 140px;
+    padding: 12px 8px;
+    border: none;
+    border-radius: 8px;
+    color: #fff;
+    font: 600 16px Arial, sans-serif;
+}
+
+.FlashcardsReviewActions button[data-rating="1"] {
+    background-color: #a32d35;
+}
+
+.FlashcardsReviewActions button[data-rating="2"] {
+    background-color: #895510;
+}
+
+.FlashcardsReviewActions button[data-rating="3"] {
+    background-color: #226747;
+}
+
 /* End Flashcards Module */
 
 /* Start Authentication */
