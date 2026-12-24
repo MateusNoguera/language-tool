@@ -1,6 +1,6 @@
 import { translations, type Language } from "../../translations.js";
 import { loadDeckContents, type FlashcardContent, type FlashcardDeck } from "./deckCatalog.js";
-import { loadNextFlashcard, type StudyQueueResult } from "./studyQueue.js";
+import { loadNextFlashcard, submitFlashcardReview, type StudyQueueResult, type StudyRating } from "./studyQueue.js";
 
 interface StudySession {
     deck: FlashcardDeck;
@@ -8,6 +8,7 @@ interface StudySession {
     queue: StudyQueueResult | null;
     failed: boolean;
     revealed: boolean;
+    reviewStatus: "idle" | "saving" | "saved" | "error";
 }
 
 function formatReviewInterval(seconds: number, language: Language): string {
@@ -54,6 +55,16 @@ export function initializeStudySession() {
         const currentContent = contents.find(content => content.id === contentId);
 
         title.textContent = deck.name[language];
+        const { reviewStatus } = activeSession;
+
+        if (reviewStatus !== "idle") {
+            card.hidden = true;
+            status.hidden = false;
+            status.textContent = reviewStatus === "saving" ? labels.flashcardsReviewSaving
+                : reviewStatus === "saved" ? labels.flashcardsReviewSaved : labels.flashcardsReviewError;
+            return;
+        }
+
         status.hidden = currentContent !== undefined;
         card.hidden = currentContent === undefined;
 
@@ -85,11 +96,32 @@ export function initializeStudySession() {
             const rating = Number(button.dataset.rating);
             const option = queue?.review_options.find(item => item.rating === rating);
             const interval = button.querySelector("small");
+            button.disabled = !option;
+            button.onclick = option ? () => void submitReview(option.rating) : null;
 
             if (interval) {
                 interval.textContent = option ? formatReviewInterval(option.interval_seconds, language) : "—";
             }
         });
+    };
+
+    const submitReview = async (rating: StudyRating): Promise<void> => {
+    const session = activeSession;
+
+    if (!session?.revealed || !session.queue?.card || session.reviewStatus !== "idle") return;
+
+        session.reviewStatus = "saving";
+        render();
+
+        try {
+            await submitFlashcardReview(session.deck.id, session.queue.card.content_id, rating);
+            session.reviewStatus = "saved";
+        } catch (error) {
+            session.reviewStatus = "error";
+            console.error("Failed to submit review:", error);
+        }
+
+        if (activeSession === session) render();
     };
 
     const start = async (deck: FlashcardDeck): Promise<void> => {
@@ -98,7 +130,8 @@ export function initializeStudySession() {
             contents: [],
             queue: null,
             failed: false,
-            revealed: false
+            revealed: false,
+            reviewStatus: "idle"
         };
 
         activeSession = session;

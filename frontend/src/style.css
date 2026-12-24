@@ -687,7 +687,13 @@ html:not(.i18n-ready) [data-i18n] {
     filter: brightness(1.1);
 }
 
-.FlashcardsAddDeckButton:active:not(:disabled) {
+.FlashcardsReviewActions button:hover:not(:disabled) {
+    filter: brightness(1.2);
+    box-shadow: 0 0 12px currentColor;
+}
+
+.FlashcardsAddDeckButton:active:not(:disabled),
+.FlashcardsReviewActions button:active:not(:disabled) {
     transform: scale(0.97);
 }
 
@@ -798,6 +804,7 @@ html:not(.i18n-ready) [data-i18n] {
     margin-top: 24px;
 }
 
+.FlashcardsReviewActions button:focus-visible,
 .FlashcardsAddDeckButton:focus-visible,
 .FlashcardsCatalogClose:focus-visible,
 .FlashcardsCatalogSearch:focus-visible,
@@ -854,7 +861,8 @@ html:not(.i18n-ready) [data-i18n] {
 }
 
 .FlashcardsCatalogPreviewButton:disabled,
-.FlashcardsAddDeckButton:disabled {
+.FlashcardsAddDeckButton:disabled,
+.FlashcardsReviewActions button:disabled {
     opacity: 0.4;
     cursor: not-allowed;
 }
@@ -1056,6 +1064,8 @@ html:not(.i18n-ready) [data-i18n] {
     border-radius: 8px;
     color: #fff;
     font: 600 16px Arial, sans-serif;
+    cursor: pointer;
+    transition: filter 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .FlashcardsReviewActions button[data-rating="1"] {

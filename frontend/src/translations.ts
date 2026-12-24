@@ -93,7 +93,10 @@ const ptBR = {
     flashcardsNextReview: "Próxima revisão em {date}.",
     flashcardsAgain: "Errei",
     flashcardsHard: "Difícil",
-    flashcardsGood: "Bom"
+    flashcardsGood: "Bom",
+    flashcardsReviewSaving: "Salvando avaliação...",
+    flashcardsReviewSaved: "Avaliação salva.",
+    flashcardsReviewError: "Não foi possível confirmar a avaliação. Reabra o deck para atualizar a fila."
 };
 
 type TranslationKey = keyof typeof ptBR;
@@ -196,7 +199,10 @@ export const translations = {
         flashcardsNextReview: "Next review: {date}.",
         flashcardsAgain: "Again",
         flashcardsHard: "Hard",
-        flashcardsGood: "Good"
+        flashcardsGood: "Good",
+        flashcardsReviewSaving: "Saving review...",
+        flashcardsReviewSaved: "Review saved.",
+        flashcardsReviewError: "Could not confirm the review. Reopen the deck to refresh the queue."
     }
 } satisfies Record<"pt-BR" | "en", TranslationDictionary>;
 
