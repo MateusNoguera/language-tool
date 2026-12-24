@@ -60,9 +60,13 @@ export function initializeStudySession() {
         if (reviewStatus !== "idle") {
             card.hidden = true;
             status.hidden = false;
-            status.textContent = reviewStatus === "saving" ? labels.flashcardsReviewSaving
-                : reviewStatus === "saved" ? labels.flashcardsReviewSaved : labels.flashcardsReviewError;
-            return;
+            if (reviewStatus === "saved") {
+                status.textContent = failed
+                    ? `${labels.flashcardsReviewSaved} ${labels.flashcardsStudyError}`
+                    : labels.flashcardsReviewSaved;
+            } else {
+                status.textContent = reviewStatus === "saving" ? labels.flashcardsReviewSaving : labels.flashcardsReviewError;
+            }
         }
 
         status.hidden = currentContent !== undefined;
@@ -106,22 +110,45 @@ export function initializeStudySession() {
     };
 
     const submitReview = async (rating: StudyRating): Promise<void> => {
-    const session = activeSession;
+        const session = activeSession;
 
-    if (!session?.revealed || !session.queue?.card || session.reviewStatus !== "idle") return;
+        if (!session?.revealed || !session.queue?.card || session.reviewStatus !== "idle") return;
 
         session.reviewStatus = "saving";
         render();
 
         try {
             await submitFlashcardReview(session.deck.id, session.queue.card.content_id, rating);
-            session.reviewStatus = "saved";
         } catch (error) {
             session.reviewStatus = "error";
             console.error("Failed to submit review:", error);
+            if (activeSession === session) render();
+            return;
         }
 
-        if (activeSession === session) render();
+        if (activeSession !== session) return;
+
+        session.reviewStatus = "saved";
+        session.revealed = false;
+        session.queue = null;
+        render();
+
+        try {
+            const queue = await loadNextFlashcard(session.deck.id);
+
+            if (activeSession !== session) return;
+
+            session.queue = queue;
+            session.reviewStatus = "idle";
+        } catch (error) {
+            session.failed = true;
+            console.error("Failed to load next flashcard:", error);
+        }
+
+        if (activeSession !== session) return;
+
+        render();
+        if (!card.hidden) revealButton.focus();
     };
 
     const start = async (deck: FlashcardDeck): Promise<void> => {
