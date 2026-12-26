@@ -97,5 +97,27 @@ BEGIN
     WHERE ci.language_id = japanese_id
         AND ci.is_active = TRUE
     ON CONFLICT (deck_id, content_id) DO NOTHING;
+
+    -- Group radicals with identical visual forms
+    WITH deck_radicals AS (
+        SELECT dc.content_id, ci.text, r.kangxi_number
+        FROM deck_contents AS dc
+        INNER JOIN content_items AS ci ON ci.id = dc.content_id
+        INNER JOIN radicals AS r ON r.content_id = ci.id
+        WHERE dc.deck_id = radicals_deck_id
+    )
+    UPDATE deck_contents AS dc
+    SET flashcard_parent_id = main.content_id
+    FROM (VALUES
+        ('月', 74, 130),
+        ('阝', 170, 163)
+    ) AS g(symbol, main_number, extra_number)
+    INNER JOIN deck_radicals AS main
+        ON main.text = g.symbol AND main.kangxi_number = g.main_number
+    INNER JOIN deck_radicals AS extra
+        ON extra.text = g.symbol AND extra.kangxi_number = g.extra_number
+    WHERE dc.deck_id = radicals_deck_id
+        AND dc.content_id = extra.content_id
+        AND dc.flashcard_parent_id IS DISTINCT FROM main.content_id;
 END;
 $$;

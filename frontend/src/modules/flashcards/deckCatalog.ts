@@ -32,6 +32,7 @@ export interface FlashcardContent {
     details: {
         name?: string;
         romaji?: string;
+        notes?: Partial<Record<"pt-BR" | "en", string | null>>;
     } | null;
     meanings: Partial<Record<"pt-BR" | "en", string[]>> | null;
 }

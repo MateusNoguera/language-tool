@@ -36,11 +36,13 @@ export function initializeStudySession() {
     const answer = document.querySelector<HTMLElement>("#flashcardsStudyAnswer");
     const reading = document.querySelector<HTMLElement>("#flashcardsStudyReading");
     const meaning = document.querySelector<HTMLElement>("#flashcardsStudyMeaning");
+    const nameLabel = document.querySelector<HTMLElement>("#flashcardsStudyNameLabel");
+    const notes = document.querySelector<HTMLElement>("#flashcardsStudyNotes");
     const revealButton = document.querySelector<HTMLButtonElement>("#flashcardsRevealButton");
     const backButton = document.querySelector<HTMLButtonElement>("#flashcardsStudyBackButton");
 
     if (!home || !study || !title || !status || !card || !character || !answer ||
-        !reading || !meaning || !revealButton || !backButton) return null;
+        !reading || !meaning || !nameLabel || !notes || !revealButton || !backButton) return null;
 
     const reviewButtons = answer.querySelectorAll<HTMLButtonElement>("[data-rating]");
     let activeSession: StudySession | null = null;
@@ -90,6 +92,8 @@ export function initializeStudySession() {
         reading.textContent = currentContent.details?.romaji ?? currentContent.details?.name ?? "";
         reading.lang = currentContent.content_type === "kana" ? "ja-Latn" : "ja";
         meaning.textContent = currentContent.meanings?.[language]?.join(", ") ?? "";
+        nameLabel.textContent = currentContent.content_type === "radical" ? labels.flashcardsStudyNameLabel : "";
+        notes.textContent = currentContent.details?.notes?.[language]?.trim() ?? "";
 
         answer.hidden = !revealed;
         revealButton.hidden = revealed;
