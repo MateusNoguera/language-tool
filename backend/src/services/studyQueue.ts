@@ -11,7 +11,7 @@ type QueueRow = {
 export async function getNextFlashcard(userId: number, deckId: number) {
     const result = await pool.query<QueueRow>(`
         WITH authorized_deck AS (
-            SELECT d.id
+            SELECT d.id, ud.new_cards_per_day
             FROM user_decks AS ud
             INNER JOIN users AS u ON u.id = ud.user_id AND u.is_active = TRUE
             INNER JOIN decks AS d ON d.id = ud.deck_id
@@ -20,6 +20,21 @@ export async function getNextFlashcard(userId: number, deckId: number) {
                 AND d.id = $2
                 AND l.is_active = TRUE
                 AND (d.owner_id IS NULL OR d.owner_id = $1)
+        ),
+        study_day AS (
+            SELECT (CURRENT_TIMESTAMP AT TIME ZONE 'America/Sao_Paulo')::date AS today
+        ),
+        daily_usage AS (
+            SELECT COUNT(DISTINCT sr.card_id) AS studied
+            FROM user_study_reviews AS sr
+            INNER JOIN user_study_cards AS sc ON sc.id = sr.card_id
+            CROSS JOIN study_day AS sd
+            WHERE sc.user_id = $1
+                AND sr.deck_id = $2
+                AND sc.study_mode = 'flashcards'
+                AND sr.schedule_status = 'new'
+                AND sr.review_time >= (sd.today::timestamp AT TIME ZONE 'America/Sao_Paulo')
+                AND sr.review_time < ((sd.today + 1)::timestamp AT TIME ZONE 'America/Sao_Paulo')
         ),
         deck_cards AS (
             SELECT ci.id AS content_id, ${studyCardColumns}
@@ -35,8 +50,14 @@ export async function getNextFlashcard(userId: number, deckId: number) {
         next_card AS (
             SELECT *
             FROM deck_cards
-            WHERE ("cardId" IS NULL OR "scheduleStatus" IN ('new', 'learning', 'review'))
-                AND ("dueAt" IS NULL OR "dueAt" <= CURRENT_TIMESTAMP)
+            WHERE ("dueAt" IS NULL OR "dueAt" <= CURRENT_TIMESTAMP)
+                AND (
+                    "scheduleStatus" IN ('learning', 'review')
+                    OR (
+                        ("cardId" IS NULL OR "scheduleStatus" = 'new')
+                        AND (SELECT studied FROM daily_usage) < (SELECT new_cards_per_day FROM authorized_deck)
+                    )
+                )
             ORDER BY
                 CASE "scheduleStatus"
                     WHEN 'learning' THEN 0
