@@ -16,6 +16,24 @@ export const studyCardColumns = `
     sc.learning_step AS "learningStep"
 `;
 
+export const dailyUsageCtes = `
+    study_day AS (
+        SELECT ($3::timestamptz AT TIME ZONE 'America/Sao_Paulo')::date AS today
+    ),
+    daily_usage AS (
+        SELECT COUNT(DISTINCT sr.card_id)::integer AS studied
+        FROM user_study_reviews AS sr
+        INNER JOIN user_study_cards AS sc ON sc.id = sr.card_id
+        CROSS JOIN study_day AS sd
+        WHERE sc.user_id = $1
+            AND sr.deck_id = $2
+            AND sc.study_mode = 'flashcards'
+            AND sr.schedule_status = 'new'
+            AND sr.review_time >= (sd.today::timestamp AT TIME ZONE 'America/Sao_Paulo')
+            AND sr.review_time < ((sd.today + 1)::timestamp AT TIME ZONE 'America/Sao_Paulo')
+    )
+`;
+
 export class StudyReviewError extends Error {
     constructor(public readonly status: number, message: string) {
         super(message);
@@ -29,8 +47,8 @@ export async function recordFlashcardReview(userId: number, deckId: number, cont
     try {
         await client.query("BEGIN");
 
-        const accessResult = await client.query(`
-            SELECT u.id
+        const accessResult = await client.query<{ new_cards_per_day: number }>(`
+            SELECT ud.new_cards_per_day
             FROM users AS u
             INNER JOIN user_decks AS ud ON ud.user_id = u.id
             INNER JOIN decks AS d ON d.id = ud.deck_id
@@ -67,6 +85,17 @@ export async function recordFlashcardReview(userId: number, deckId: number, cont
             throw new StudyReviewError(409, "Card is not due for review.");
         }
 
+        if (previousCard.scheduleStatus === "new") {
+            const usage = await client.query<{ studied: number }>(`
+                WITH ${dailyUsageCtes}
+                SELECT studied FROM daily_usage
+            `, [userId, deckId, now]);
+
+            if (usage.rows[0].studied >= accessResult.rows[0].new_cards_per_day) {
+                throw new StudyReviewError(409, "Daily new card limit reached.");
+            }
+        }
+        
         const { card, revlog } = await reviewStudyCard(previousCard, rating, now);
 
         await client.query(`

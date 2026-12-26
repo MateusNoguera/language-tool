@@ -1,6 +1,6 @@
 import { Rating } from "ts-fsrs";
 import { pool } from "../database/connection.js";
-import { studyCardColumns, StudyReviewError } from "./studyProgress.js";
+import { dailyUsageCtes, studyCardColumns, StudyReviewError } from "./studyProgress.js";
 import { createStudyCard, previewStudyCard, type StudyCard } from "./studyScheduler.js";
 
 type QueueRow = {
@@ -9,6 +9,7 @@ type QueueRow = {
 } & (StudyCard | { cardId: null });
 
 export async function getNextFlashcard(userId: number, deckId: number) {
+    const now = new Date();
     const result = await pool.query<QueueRow>(`
         WITH authorized_deck AS (
             SELECT d.id, ud.new_cards_per_day
@@ -21,21 +22,7 @@ export async function getNextFlashcard(userId: number, deckId: number) {
                 AND l.is_active = TRUE
                 AND (d.owner_id IS NULL OR d.owner_id = $1)
         ),
-        study_day AS (
-            SELECT (CURRENT_TIMESTAMP AT TIME ZONE 'America/Sao_Paulo')::date AS today
-        ),
-        daily_usage AS (
-            SELECT COUNT(DISTINCT sr.card_id) AS studied
-            FROM user_study_reviews AS sr
-            INNER JOIN user_study_cards AS sc ON sc.id = sr.card_id
-            CROSS JOIN study_day AS sd
-            WHERE sc.user_id = $1
-                AND sr.deck_id = $2
-                AND sc.study_mode = 'flashcards'
-                AND sr.schedule_status = 'new'
-                AND sr.review_time >= (sd.today::timestamp AT TIME ZONE 'America/Sao_Paulo')
-                AND sr.review_time < ((sd.today + 1)::timestamp AT TIME ZONE 'America/Sao_Paulo')
-        ),
+        ${dailyUsageCtes},
         deck_cards AS (
             SELECT ci.id AS content_id, ${studyCardColumns}
             FROM authorized_deck AS ad
@@ -50,7 +37,7 @@ export async function getNextFlashcard(userId: number, deckId: number) {
         next_card AS (
             SELECT *
             FROM deck_cards
-            WHERE ("dueAt" IS NULL OR "dueAt" <= CURRENT_TIMESTAMP)
+            WHERE ("dueAt" IS NULL OR "dueAt" <= $3)
                 AND (
                     "scheduleStatus" IN ('learning', 'review')
                     OR (
@@ -73,12 +60,12 @@ export async function getNextFlashcard(userId: number, deckId: number) {
             (
                 SELECT MIN("dueAt")
                 FROM deck_cards
-                WHERE "dueAt" > CURRENT_TIMESTAMP
+                WHERE "dueAt" > $3
                     AND "scheduleStatus" IN ('learning', 'review')
             ) AS next_due_at
         FROM authorized_deck AS ad
         LEFT JOIN next_card AS nc ON TRUE
-    `, [userId, deckId]);
+    `, [userId, deckId, now]);
 
     if (result.rows.length === 0) {
         throw new StudyReviewError(404, "Study deck not found.");
@@ -89,8 +76,7 @@ export async function getNextFlashcard(userId: number, deckId: number) {
     if (content_id === null) {
         return { card: null, next_due_at, review_options: [] };
     }
-
-    const now = new Date();
+    
     const card = progress.cardId === null ? await createStudyCard(now) : progress;
     const preview = await previewStudyCard(card, now);
 
